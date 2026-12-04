@@ -6,8 +6,8 @@
       "SRC-C1"
     ]
   },
-  "current_actor": "ba",
+  "current_actor": "человек",
   "pending_actions": [],
   "schema_version": 1,
-  "state": "интервью"
+  "state": "отменена_пользователем"
 }
