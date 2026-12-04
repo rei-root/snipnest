@@ -26,11 +26,13 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QTableWidget,
     QTableWidgetItem,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
 
 from ..binaries import find_ffmpeg, find_ffprobe
+from ..convert.metadata import read_metadata
 from ..convert.plan import (
     ConversionPlan,
     conversion_supported,
@@ -50,6 +52,7 @@ from ..convert.targets import MediaKind, detect_kind
 from ..settings import Settings
 from .converter_bridge import ConversionBridge
 from .converter_options import ConverterOptionsWidget
+from .files import open_path
 
 __all__ = ["ConverterPanel"]
 
@@ -168,6 +171,12 @@ class ConverterPanel(QWidget):
         self._remove_button.clicked.connect(self.remove_selected)
         self._clear_button = QPushButton("Очистить", self)
         self._clear_button.clicked.connect(self.clear)
+        self._parameters_button = QToolButton(self)
+        self._parameters_button.setText("Параметры")
+        self._parameters_button.setCheckable(True)
+        self._parameters_button.setChecked(True)
+        self._parameters_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self._parameters_button.toggled.connect(self._on_parameters_toggled)
         self._start_button = QPushButton("Конвертировать", self)
         self._start_button.clicked.connect(self.start)
         self._cancel_button = QPushButton("Отмена", self)
@@ -177,6 +186,7 @@ class ConverterPanel(QWidget):
             self._add_folder_button,
             self._remove_button,
             self._clear_button,
+            self._parameters_button,
         ):
             buttons.addWidget(button)
         buttons.addStretch(1)
@@ -198,6 +208,7 @@ class ConverterPanel(QWidget):
 
         self._options = ConverterOptionsWidget(self)
         self._options.load_from_settings(settings)
+        self._options.take_metadata_requested.connect(self._take_metadata)
         self._options_scroll = QScrollArea(self)
         self._options_scroll.setWidgetResizable(True)
         self._options_scroll.setFrameShape(QFrame.Shape.NoFrame)
@@ -217,6 +228,9 @@ class ConverterPanel(QWidget):
         choose_button = QPushButton("Выбрать папку…", self)
         choose_button.clicked.connect(self._choose_output_dir)
         folder_row.addWidget(choose_button)
+        self._open_results_button = QPushButton("Открыть папку с результатами", self)
+        self._open_results_button.clicked.connect(self._open_results_folder)
+        folder_row.addWidget(self._open_results_button)
         layout.addLayout(folder_row)
 
         progress_row = QHBoxLayout()
@@ -493,7 +507,7 @@ class ConverterPanel(QWidget):
         row = self._rows[index]
         properties = row.info.dimensions_label or row.info.duration_label
         values = (
-            str(row.source),
+            row.source.name,
             _KIND_LABELS[row.kind],
             properties,
             _human_size(row.info.size),
@@ -506,7 +520,52 @@ class ConverterPanel(QWidget):
                 item = QTableWidgetItem()
                 self._table.setItem(index, column, item)
             item.setText(value)
+        file_item = self._table.item(index, 0)
+        if file_item is not None:
+            file_item.setToolTip(str(row.source))
         self._table.resizeRowsToContents()
+
+    def _on_parameters_toggled(self, expanded: bool) -> None:
+        """Параметры свёрнуты или развёрнуты: список получает место."""
+        self._options_scroll.setVisible(expanded)
+
+    def _take_metadata(self, kind: MediaKind) -> None:
+        """Взять метаданные из исходного файла выбранной строки."""
+        source = self._selected_source()
+        if source is None:
+            self._status.setText("Выберите файл, чтобы взять метаданные")
+            return
+        values = read_metadata(source, find_ffprobe())
+        filled = self._options.set_metadata(kind, values)
+        self._status.setText(f"Метаданные взяты из {source.name}: полей заполнено — {filled}")
+
+    def _selected_source(self) -> Path | None:
+        """Исходный файл выбранной строки."""
+        index = self._table.currentRow()
+        if 0 <= index < len(self._rows):
+            return self._rows[index].source
+        return None
+
+    def _open_results_folder(self) -> None:
+        """Открыть папку с результатами."""
+        folder = self._results_folder()
+        if folder is None:
+            self._status.setText("Результатов пока нет")
+            return
+        open_path(str(folder))
+
+    def _results_folder(self) -> Path | None:
+        """Папка с результатами: заданная или общая у готовых файлов."""
+        chosen = self._output_dir.text().strip()
+        if chosen:
+            return Path(chosen)
+        results = self.result_paths()
+        if not results:
+            return None
+        parents = {path.parent for path in results}
+        if len(parents) == 1:
+            return parents.pop()
+        return None
 
     def _choose_files(self) -> None:
         """Выбрать файлы для конвертации."""

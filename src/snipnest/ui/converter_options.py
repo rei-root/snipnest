@@ -12,7 +12,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QPushButton,
     QSlider,
     QSpinBox,
     QVBoxLayout,
@@ -44,6 +45,7 @@ from ..convert.targets import (
     target_by_id,
 )
 from ..settings import Settings
+from .converter_presets import PRESETS, Preset
 
 __all__ = ["ConverterOptionsWidget", "AUDIO_FROM_VIDEO", "FRAME_FROM_VIDEO"]
 
@@ -55,6 +57,12 @@ _SAMPLE_RATES = (0, 22050, 32000, 44100, 48000)
 
 #: Минимальная высота поля ввода: ниже этого строка превращается в линию.
 FIELD_MIN_HEIGHT = 28
+
+#: Подсказка в пустом поле метаданных: пусто — значит не менять.
+METADATA_PLACEHOLDER = "не менять — возьми из исходника"
+
+#: Подпись пункта списка пресетов, который ничего не меняет.
+NO_PRESET = "Без пресета"
 
 
 class _QualityRow(QWidget):
@@ -93,6 +101,9 @@ class _QualityRow(QWidget):
 class ConverterOptionsWidget(QWidget):
     """Параметры конвертации: разделы по видам файлов."""
 
+    #: Владелец просит взять метаданные из исходного файла этого вида.
+    take_metadata_requested = Signal(MediaKind)
+
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._media_fields: dict[str, QLineEdit] = {}
@@ -102,6 +113,15 @@ class ConverterOptionsWidget(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
+
+        preset_row = QHBoxLayout()
+        preset_row.addWidget(QLabel("Пресет:", self))
+        self._preset_combo = QComboBox(self)
+        self._preset_combo.addItem(NO_PRESET, "")
+        for preset in PRESETS:
+            self._preset_combo.addItem(preset.title, preset.id)
+        preset_row.addWidget(self._preset_combo, 1)
+        layout.addLayout(preset_row)
 
         self._photo_target = self._make_target_combo(IMAGE_TARGETS)
         self._audio_target = self._make_target_combo(AUDIO_TARGETS)
@@ -151,6 +171,7 @@ class ConverterOptionsWidget(QWidget):
         layout.addStretch(1)
 
         self._scale.currentIndexChanged.connect(self._on_scale_changed)
+        self._preset_combo.currentIndexChanged.connect(self._on_preset_changed)
         self.show_kinds(set())
 
     # -- построение ---------------------------------------------------------
@@ -217,8 +238,14 @@ class ConverterOptionsWidget(QWidget):
         for key, title in MEDIA_METADATA_FIELDS:
             field = QLineEdit(box)
             field.setMinimumHeight(FIELD_MIN_HEIGHT)
+            field.setPlaceholderText(METADATA_PLACEHOLDER)
             self._media_fields[key] = field
             form.addRow(title + ":", field)
+        self._media_take_button = QPushButton("Взять из исходного файла", box)
+        self._media_take_button.clicked.connect(
+            lambda: self.take_metadata_requested.emit(MediaKind.AUDIO)
+        )
+        form.addRow(self._media_take_button)
         return box
 
     def _build_photo_metadata(self) -> QGroupBox:
@@ -228,11 +255,68 @@ class ConverterOptionsWidget(QWidget):
         for key, title in PHOTO_METADATA_FIELDS:
             field = QLineEdit(box)
             field.setMinimumHeight(FIELD_MIN_HEIGHT)
+            field.setPlaceholderText(METADATA_PLACEHOLDER)
             self._photo_fields[key] = field
             form.addRow(title + ":", field)
+        self._photo_take_button = QPushButton("Взять из исходного файла", box)
+        self._photo_take_button.clicked.connect(
+            lambda: self.take_metadata_requested.emit(MediaKind.IMAGE)
+        )
+        form.addRow(self._photo_take_button)
         return box
 
     # -- состояние -----------------------------------------------------------
+
+    def quality(self) -> int:
+        """Качество сжатия фото."""
+        return self._quality.value()
+
+    def metadata_fields(self, kind: MediaKind) -> dict[str, QLineEdit]:
+        """Поля метаданных для вида файла."""
+        if kind is MediaKind.IMAGE:
+            return self._photo_fields
+        return self._media_fields
+
+    def set_metadata(self, kind: MediaKind, values: dict[str, str]) -> int:
+        """Заполнить поля метаданных. Вернуть, сколько полей заполнено.
+
+        У фото нет поля «Название», а тег файла называется так: название
+        исходника становится описанием фото.
+        """
+        fields = self.metadata_fields(kind)
+        payload = dict(values)
+        if kind is MediaKind.IMAGE and "description" not in payload:
+            title = payload.get("title")
+            if title:
+                payload["description"] = title
+        filled = 0
+        for key, value in payload.items():
+            field = fields.get(key)
+            if field is None or not value:
+                continue
+            field.setText(value)
+            filled += 1
+        return filled
+
+    def apply_preset(self, preset: Preset) -> None:
+        """Применить набор параметров: формат, качество, битрейт."""
+        self.set_target(preset.target, kind=preset.kind)
+        if preset.quality is not None:
+            self._quality.set_value(preset.quality)
+        if preset.crf is not None:
+            self._crf.set_value(preset.crf)
+        if preset.bitrate is not None:
+            self._bitrate.setValue(preset.bitrate)
+
+    def _on_preset_changed(self, index: int) -> None:
+        """Владелец выбрал набор: применяем его."""
+        preset_id = str(self._preset_combo.itemData(index))
+        if not preset_id:
+            return
+        for preset in PRESETS:
+            if preset.id == preset_id:
+                self.apply_preset(preset)
+                return
 
     def show_kinds(self, kinds: set[MediaKind]) -> None:
         """Показать разделы только для этих видов файлов.

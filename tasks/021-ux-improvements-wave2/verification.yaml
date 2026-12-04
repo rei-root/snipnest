@@ -1,0 +1,53 @@
+task_id: 021-ux-improvements-wave2
+ts: '2026-12-04T20:46:16+00:00'
+layer1:
+  status: pass
+  items:
+  - id: AC1
+    verified: true
+layer2:
+  status: pass
+  uncovered: []
+  covered_by_layer_test:
+  - AC1
+  - R1
+  - R2
+  - R3
+  - R4
+  - R5
+  - R6
+  covered_by_oracle_only: []
+layer3:
+  status: pass
+  e2e_test_ids:
+  - T-ux2-scenario
+pytest_result:
+  exit_code: 0
+  argv:
+  - /home/sato/Документы/snipnest/.delta/worktrees/0kevqqrpqy9z/snipnest/.venv/bin/python
+  - -m
+  - pytest
+  - -q
+  - --tb=no
+  - --no-header
+  - -p
+  - no:cacheprovider
+  - tests/unit/test_ux_wave2.py::test_сводка_считает_завершённые_и_средний_процент
+  - tests/unit/test_ux_wave2.py::test_сводка_пустого_списка_нулевая
+  - tests/unit/test_ux_wave2.py::test_завершённая_строка_даёт_сто_процентов
+  - tests/unit/test_ux_wave2.py::test_ошибка_про_бота_распознаётся
+  - tests/unit/test_ux_wave2.py::test_ошибка_не_про_бота_не_распознаётся
+  - tests/unit/test_ux_wave2.py::test_подпись_строки_с_ошибкой_содержит_её_текст
+  - tests/unit/test_ux_wave2.py::test_превью_различает_альбом_картинку_и_видео
+  - tests/unit/test_ux_wave2.py::test_превью_нераспознанной_ссылки_внятное
+  - tests/unit/test_ux_wave2.py::test_пропорции_сплиттера_читаются_из_строки
+  - tests/unit/test_ux_wave2.py::test_состояние_окна_сохраняется_и_читается
+  - tests/unit/test_scope.py::test_приложение_локальное_и_однопользовательское
+  - tests/integration/test_ux_wave2.py::test_состояние_окна_записывается_в_файл_настроек
+  - tests/integration/test_ux_wave2.py::test_окно_открывается_с_теми_же_пропорциями
+  - tests/integration/test_ux_wave2.py::test_пропавшая_папка_сохранения_видна_в_окне
+  - tests/e2e/test_ux_wave2.py::test_сценарий_превью_ошибки_и_закрытия
+  stdout_tail: '...............                                                          [100%]
+
+    '
+combined: accepted

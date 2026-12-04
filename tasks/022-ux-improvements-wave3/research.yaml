@@ -1,0 +1,114 @@
+entries:
+- id: SRC-13
+  phase: интервью
+  kind: api
+  title: 'Qt 6.12.0 — QToolButton: кнопка-переключатель для выдвижной панели'
+  findings: 'Документация прямо называет QToolButton кнопкой-переключателем (setCheckable/setChecked)
+    и описывает сигнал toggled: значит панель параметров можно свернуть и развернуть
+    одной кнопкой, а её видимость переключать по сигналу toggled — без нового виджета
+    и без новой зависимости.'
+  url: https://raw.githubusercontent.com/qt/qtbase/v6.12.0/src/widgets/widgets/qtoolbutton.cpp
+  version: 6.12.0
+  currency_evidence: исходник qtbase по тегу v6.12.0 — версия, что стоит в проекте
+    (PySide6 6.12.0)
+  topics:
+  - QToolButton как кнопка-переключатель
+  - toggled
+  - Qt.ToolButtonTextBesideIcon
+  deprecated_apis: []
+  applies_to:
+  - package: PySide6
+    version: '6.12'
+  recorded_at: '2026-12-04T21:04:35+00:00'
+- id: SRC-14
+  phase: интервью
+  kind: capabilities
+  title: Свод возможностей платформы для волны 3 и решения по ним
+  findings: 'Проверено на установленной сборке PySide6 6.12.0 и в самом проекте: метаданные
+    файла читаются ffprobe — той же программой, что уже читает свойства файла (convert/probe.py);
+    именованный набор параметров — обычный список значений в QComboBox; папка открывается
+    через QDesktopServices. Все четыре возможности волны 3 владелец выбрал прямо в
+    своём списке.'
+  url: https://pypi.org/project/PySide6/
+  version: '6.12'
+  currency_evidence: 'PyPI: PySide6 6.12.1 вышел 1 декабря 2026, в проекте стоит 6.12.0;
+    обе — ветка 6.12, окно свежести в 30 дней соблюдено'
+  topics:
+  - чтение метаданных файла
+  - именованные наборы параметров
+  - открытие папки средствами системы
+  deprecated_apis: []
+  applies_to:
+  - package: PySide6
+    version: '6.12'
+  capabilities:
+  - id: C-28
+    name: Имя файла в колонке «Файл», полный путь — в подсказке
+    decision: нужно
+    rationale: полный путь в колонке нечитаем и растягивает таблицу
+  - id: C-29
+    name: 'Выдвижная панель параметров: кнопка-переключатель QToolButton'
+    decision: нужно
+    rationale: параметры отжимают список файлов — их надо уметь убрать
+  - id: C-30
+    name: Кнопка «Открыть папку с результатами» средствами QDesktopServices
+    decision: нужно
+    rationale: после пачки результат надо посмотреть, а колонка «Результат» пути не
+      открывает
+  - id: C-31
+    name: Именованные пресеты параметров и чтение метаданных исходника через ffprobe
+    decision: нужно
+    rationale: владелец повторяет один и тот же набор — «WebP, качество 80» — и переносит
+      метаданные из исходника
+  recorded_at: '2026-12-04T21:04:35+00:00'
+- id: SRC-15
+  phase: код
+  kind: api
+  title: 'Qt 6.12.0 — QToolButton и QComboBox: переключатель панели и список пресетов'
+  findings: 'Кнопка-переключатель со значением on/off и сигналом toggled — готовое
+    средство для выдвижной панели: видимость панели переключается по сигналу, состояние
+    кнопки показывает, свернута панель или нет. Список значений с данными (addItem
+    с данными) — готовый способ хранить пресеты: у каждого пункта свой идентификатор,
+    по нему набор и находится.'
+  url: https://raw.githubusercontent.com/qt/qtbase/v6.12.0/src/widgets/widgets/qtoolbutton.cpp
+  version: 6.12.0
+  currency_evidence: исходник qtbase по тегу v6.12.0 — версия, что стоит в проекте
+    (PySide6 6.12.0)
+  topics:
+  - setCheckable и сигнал toggled
+  - список значений с данными в QComboBox
+  deprecated_apis: []
+  applies_to:
+  - package: PySide6
+    version: '6.12'
+  recorded_at: '2026-12-04T21:05:21+00:00'
+- id: SRC-16
+  phase: код
+  kind: capabilities
+  title: Свод возможностей платформы, взятых в кодовой фазе волны 3
+  findings: 'Проверено на установленной сборке PySide6 6.12.0 и в проекте: ffprobe
+    уже читает свойства файла (convert/probe.py) — значит метаданные того же файла
+    читаются той же программой без новой зависимости; открыть папку результатов можно
+    через QDesktopServices. Всё волны 3 сделано средствами Qt и стандартной библиотеки.'
+  url: https://pypi.org/project/PySide6/
+  version: '6.12'
+  currency_evidence: 'PyPI: PySide6 6.12.1 вышел 1 декабря 2026, в проекте стоит 6.12.0;
+    обе — ветка 6.12, окно свежести в 30 дней соблюдено'
+  topics:
+  - чтение метаданных файла
+  - открытие папки средствами системы
+  deprecated_apis: []
+  applies_to:
+  - package: PySide6
+    version: '6.12'
+  capabilities:
+  - id: C-32
+    name: Чтение метаданных файла тем же ffprobe, что читает свойства
+    decision: нужно
+    rationale: 'новая программа не нужна: ffprobe уже стоит в проекте и умеет отдавать
+      теги'
+  - id: C-33
+    name: Открытие папки с результатами через QDesktopServices
+    decision: нужно
+    rationale: папку открывает система — своей программы заводить не надо
+  recorded_at: '2026-12-04T21:05:21+00:00'

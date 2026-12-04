@@ -1,0 +1,267 @@
+task_id: 022-ux-improvements-wave3
+oracle:
+  path: bin/check-ux-wave3.sh
+  command: bash bin/check-ux-wave3.sh
+  sha256: ec90179c74c50fec1ce320403fd2ab3297ac14057c67512516fc6a03c9f173e0
+  recorded_at: '2026-12-04T21:22:07+00:00'
+red_output: "Using CPython 3.12.15\nCreating virtual environment at: .venv\n   Building\
+  \ snipnest @ file:///tmp/snipnest-red3\n      Built snipnest @ file:///tmp/snipnest-red3\n\
+  warning: Failed to hardlink files; falling back to full copy. This may lead to degraded\
+  \ performance.\n         If the cache and target directories are on different filesystems,\
+  \ hardlinking may not be supported.\n         If this is intentional, set `export\
+  \ UV_LINK_MODE=copy` or use `--link-mode=copy` to suppress this warning.\nInstalled\
+  \ 34 packages in 397ms\n...F.FFFFFFFFF                                         \
+  \                  [100%]\n=================================== FAILURES ===================================\n\
+  E   AttributeError: 'ConverterOptionsWidget' object has no attribute 'apply_preset'\n\
+  /tmp/snipnest-red3/tests/unit/test_ux_wave3.py:62: AttributeError: 'ConverterOptionsWidget'\
+  \ object has no attribute 'apply_preset'\nE   AssertionError: assert '/tmp/delta-t...л0/снимок.jpg'\
+  \ == 'снимок.jpg'\n      \n      - снимок.jpg\n      + /tmp/delta-terminal-.delta-fs-1P6BB0/pytest-of-sato/pytest-0/test_в_колонке_имя_файла_а_пол0/снимок.jpg\n\
+  /tmp/snipnest-red3/tests/ui/test_ux_wave3.py:52: AssertionError: assert '/tmp/delta-t...л0/снимок.jpg'\
+  \ == 'снимок.jpg'\nE   AttributeError: 'ConverterPanel' object has no attribute\
+  \ '_parameters_button'. Did you mean: 'parameters_shown'?\n/tmp/snipnest-red3/tests/ui/test_ux_wave3.py:58:\
+  \ AttributeError: 'ConverterPanel' object has no attribute '_parameters_button'.\
+  \ Did you mean: 'parameters_shown'?\nE   AttributeError: module 'snipnest.ui.converter_panel'\
+  \ has no attribute 'open_path'\n\nThe above exception was the direct cause of the\
+  \ following exception:\nE   AttributeError: 'module' object at snipnest.ui.converter_panel\
+  \ has no attribute 'open_path'\n/tmp/snipnest-red3/.venv/lib/python3.12/site-packages/_pytest/monkeypatch.py:97:\
+  \ AttributeError: 'module' object at snipnest.ui.converter_panel has no attribute\
+  \ 'open_path'\nE   AttributeError: 'ConverterOptionsWidget' object has no attribute\
+  \ 'metadata_fields'. Did you mean: '_media_fields'?\n/tmp/snipnest-red3/tests/ui/test_ux_wave3.py:88:\
+  \ AttributeError: 'ConverterOptionsWidget' object has no attribute 'metadata_fields'.\
+  \ Did you mean: '_media_fields'?\nE   AttributeError: module 'snipnest.ui.converter_panel'\
+  \ has no attribute 'read_metadata'\n\nThe above exception was the direct cause of\
+  \ the following exception:\nE   AttributeError: 'module' object at snipnest.ui.converter_panel\
+  \ has no attribute 'read_metadata'\n/tmp/snipnest-red3/.venv/lib/python3.12/site-packages/_pytest/monkeypatch.py:97:\
+  \ AttributeError: 'module' object at snipnest.ui.converter_panel has no attribute\
+  \ 'read_metadata'\nE   AttributeError: 'ConverterOptionsWidget' object has no attribute\
+  \ '_preset_combo'\n/tmp/snipnest-red3/tests/ui/test_ux_wave3.py:115: AttributeError:\
+  \ 'ConverterOptionsWidget' object has no attribute '_preset_combo'\nE   AssertionError:\
+  \ assert '/tmp/delta-t...ии/снимок.jpg' == 'снимок.jpg'\n      \n      - снимок.jpg\n\
+  \      + /tmp/delta-terminal-.delta-fs-1P6BB0/pytest-of-sato/pytest-0/test_файлы_в_списке_показывают0/фотографии/снимок.jpg\n\
+  /tmp/snipnest-red3/tests/integration/test_ux_wave3.py:44: AssertionError: assert\
+  \ '/tmp/delta-t...ии/снимок.jpg' == 'снимок.jpg'\nE   AttributeError: 'ConverterPanel'\
+  \ object has no attribute '_results_folder'\n/tmp/snipnest-red3/tests/integration/test_ux_wave3.py:62:\
+  \ AttributeError: 'ConverterPanel' object has no attribute '_results_folder'\nE\
+  \   AttributeError: module 'snipnest.ui.converter_panel' has no attribute 'open_path'\n\
+  \nThe above exception was the direct cause of the following exception:\nE   AttributeError:\
+  \ 'module' object at snipnest.ui.converter_panel has no attribute 'open_path'\n\
+  /tmp/snipnest-red3/.venv/lib/python3.12/site-packages/_pytest/monkeypatch.py:97:\
+  \ AttributeError: 'module' object at snipnest.ui.converter_panel has no attribute\
+  \ 'open_path'\n=========================== short test summary info ============================\n\
+  FAILED tests/unit/test_ux_wave3.py::test_пресет_задаёт_формат_и_качество - At...\n\
+  FAILED tests/ui/test_ux_wave3.py::test_в_колонке_имя_файла_а_полный_путь_в_подсказке\n\
+  FAILED tests/ui/test_ux_wave3.py::test_параметры_сворачиваются_и_разворачиваются\n\
+  FAILED tests/ui/test_ux_wave3.py::test_кнопка_открывает_папку_с_результатами\nFAILED\
+  \ tests/ui/test_ux_wave3.py::test_у_полей_метаданных_есть_подсказка - At...\nFAILED\
+  \ tests/ui/test_ux_wave3.py::test_метаданные_берутся_из_исходного_файла\nFAILED\
+  \ tests/ui/test_ux_wave3.py::test_пресет_применяет_набор_целиком - Attri...\nFAILED\
+  \ tests/integration/test_ux_wave3.py::test_файлы_в_списке_показываются_по_имени\n\
+  FAILED tests/integration/test_ux_wave3.py::test_папка_результатов_берётся_из_готовых_файлов\n\
+  FAILED tests/e2e/test_ux_wave3.py::test_сценарий_конвертера_с_пресетом_и_метаданными\n\
+  КРИТЕРИЙ НЕ ВЫПОЛНЕН: волна 3 улучшений работает — тесты задачи не зелёные\n..............................F......................F..................\
+  \ [ 12%]\n........FF..............................................................\
+  \ [ 25%]\n............................................................FFFFFF......\
+  \ [ 38%]\n........................................................................\
+  \ [ 51%]\n........................................................................\
+  \ [ 64%]\n........................................................................\
+  \ [ 77%]\n........................................................................\
+  \ [ 90%]\n..............F.........................................             \
+  \    [100%]\n=================================== FAILURES ===================================\n\
+  E   AttributeError: module 'snipnest.ui.converter_panel' has no attribute 'open_path'\n\
+  \nThe above exception was the direct cause of the following exception:\nE   AttributeError:\
+  \ 'module' object at snipnest.ui.converter_panel has no attribute 'open_path'\n\
+  /tmp/snipnest-red3/.venv/lib/python3.12/site-packages/_pytest/monkeypatch.py:97:\
+  \ AttributeError: 'module' object at snipnest.ui.converter_panel has no attribute\
+  \ 'open_path'\nE   subprocess.CalledProcessError: Command '['git', 'remote', 'get-url',\
+  \ 'origin']' returned non-zero exit status 128.\n/home/sato/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/subprocess.py:571:\
+  \ subprocess.CalledProcessError: Command '['git', 'remote', 'get-url', 'origin']'\
+  \ returned non-zero exit status 128.\nE   AssertionError: assert '/tmp/delta-t...ии/снимок.jpg'\
+  \ == 'снимок.jpg'\n      \n      - снимок.jpg\n      + /tmp/delta-terminal-.delta-fs-1P6BB0/pytest-of-sato/pytest-1/test_файлы_в_списке_показывают0/фотографии/снимок.jpg\n\
+  /tmp/snipnest-red3/tests/integration/test_ux_wave3.py:44: AssertionError: assert\
+  \ '/tmp/delta-t...ии/снимок.jpg' == 'снимок.jpg'\nE   AttributeError: 'ConverterPanel'\
+  \ object has no attribute '_results_folder'\n/tmp/snipnest-red3/tests/integration/test_ux_wave3.py:62:\
+  \ AttributeError: 'ConverterPanel' object has no attribute '_results_folder'\nE\
+  \   AssertionError: assert '/tmp/delta-t...л0/снимок.jpg' == 'снимок.jpg'\n    \
+  \  \n      - снимок.jpg\n      + /tmp/delta-terminal-.delta-fs-1P6BB0/pytest-of-sato/pytest-1/test_в_колонке_имя_файла_а_пол0/снимок.jpg\n\
+  /tmp/snipnest-red3/tests/ui/test_ux_wave3.py:52: AssertionError: assert '/tmp/delta-t...л0/снимок.jpg'\
+  \ == 'снимок.jpg'\nE   AttributeError: 'ConverterPanel' object has no attribute\
+  \ '_parameters_button'. Did you mean: 'parameters_shown'?\n/tmp/snipnest-red3/tests/ui/test_ux_wave3.py:58:\
+  \ AttributeError: 'ConverterPanel' object has no attribute '_parameters_button'.\
+  \ Did you mean: 'parameters_shown'?\nE   AttributeError: module 'snipnest.ui.converter_panel'\
+  \ has no attribute 'open_path'\n\nThe above exception was the direct cause of the\
+  \ following exception:\nE   AttributeError: 'module' object at snipnest.ui.converter_panel\
+  \ has no attribute 'open_path'\n/tmp/snipnest-red3/.venv/lib/python3.12/site-packages/_pytest/monkeypatch.py:97:\
+  \ AttributeError: 'module' object at snipnest.ui.converter_panel has no attribute\
+  \ 'open_path'\nE   AttributeError: 'ConverterOptionsWidget' object has no attribute\
+  \ 'metadata_fields'. Did you mean: '_media_fields'?\n/tmp/snipnest-red3/tests/ui/test_ux_wave3.py:88:\
+  \ AttributeError: 'ConverterOptionsWidget' object has no attribute 'metadata_fields'.\
+  \ Did you mean: '_media_fields'?\nE   AttributeError: module 'snipnest.ui.converter_panel'\
+  \ has no attribute 'read_metadata'\n\nThe above exception was the direct cause of\
+  \ the following exception:\nE   AttributeError: 'module' object at snipnest.ui.converter_panel\
+  \ has no attribute 'read_metadata'\n/tmp/snipnest-red3/.venv/lib/python3.12/site-packages/_pytest/monkeypatch.py:97:\
+  \ AttributeError: 'module' object at snipnest.ui.converter_panel has no attribute\
+  \ 'read_metadata'\nE   AttributeError: 'ConverterOptionsWidget' object has no attribute\
+  \ '_preset_combo'\n/tmp/snipnest-red3/tests/ui/test_ux_wave3.py:115: AttributeError:\
+  \ 'ConverterOptionsWidget' object has no attribute '_preset_combo'\nE   AttributeError:\
+  \ 'ConverterOptionsWidget' object has no attribute 'apply_preset'\n/tmp/snipnest-red3/tests/unit/test_ux_wave3.py:62:\
+  \ AttributeError: 'ConverterOptionsWidget' object has no attribute 'apply_preset'\n\
+  =========================== short test summary info ============================\n\
+  FAILED tests/e2e/test_ux_wave3.py::test_сценарий_конвертера_с_пресетом_и_метаданными\n\
+  FAILED tests/integration/test_desktop_entry.py::test_удалённый_репозиторий_новый\n\
+  FAILED tests/integration/test_ux_wave3.py::test_файлы_в_списке_показываются_по_имени\n\
+  FAILED tests/integration/test_ux_wave3.py::test_папка_результатов_берётся_из_готовых_файлов\n\
+  FAILED tests/ui/test_ux_wave3.py::test_в_колонке_имя_файла_а_полный_путь_в_подсказке\n\
+  FAILED tests/ui/test_ux_wave3.py::test_параметры_сворачиваются_и_разворачиваются\n\
+  FAILED tests/ui/test_ux_wave3.py::test_кнопка_открывает_папку_с_результатами\nFAILED\
+  \ tests/ui/test_ux_wave3.py::test_у_полей_метаданных_есть_подсказка - At...\nFAILED\
+  \ tests/ui/test_ux_wave3.py::test_метаданные_берутся_из_исходного_файла\nFAILED\
+  \ tests/ui/test_ux_wave3.py::test_пресет_применяет_набор_целиком - Attri...\nFAILED\
+  \ tests/unit/test_ux_wave3.py::test_пресет_задаёт_формат_и_качество - At...\nКРИТЕРИЙ\
+  \ НЕ ВЫПОЛНЕН: весь набор тестов зелёный — падают тесты вне задачи\nAll checks passed!\n\
+  155 files already formatted\nSuccess: no issues found in 71 source files\nзнаменатель:\
+  \ 89\nпроверено: 89\nпропущено: 0\nдуг пройдено: 8\nкод возврата: 1"
+passability: 'Тот же оракул на ветке orch/022-ux-improvements-wave3 с реализацией
+  печатает «OK: волна 3 улучшений на месте» и возвращает 0. Проверяется: в колонке
+  «Файл» видно имя файла, а полный путь лежит в подсказке строки; кнопка «Параметры»
+  сворачивает и разворачивает панель параметров, и список файлов получает освободившееся
+  место; кнопка «Открыть папку с результатами» открывает папку; у полей метаданных
+  есть подсказка, кнопка «Взять из исходного файла» заполняет их значениями исходника
+  (у фото название исходника становится описанием), а выбор пресета «WebP, качество
+  80» задаёт формат и качество разом. Полный набор тестов зелёный, ruff и mypy — без
+  замечаний, знаменатель обязательств 89/89. Тот же оракул на чистой основной ветке
+  (реализация волны 3 убрана, тесты и сам оракул на месте) даёт красный вывод выше:
+  модулей snipnest.convert.metadata и snipnest.ui.converter_presets ещё нет, у панели
+  нет кнопки параметров и кнопки «Открыть папку с результатами», а тесты задачи падают.'
+records:
+- id: O-ux-wave3
+  red_output: "Using CPython 3.12.15\nCreating virtual environment at: .venv\n   Building\
+    \ snipnest @ file:///tmp/snipnest-red3\n      Built snipnest @ file:///tmp/snipnest-red3\n\
+    warning: Failed to hardlink files; falling back to full copy. This may lead to\
+    \ degraded performance.\n         If the cache and target directories are on different\
+    \ filesystems, hardlinking may not be supported.\n         If this is intentional,\
+    \ set `export UV_LINK_MODE=copy` or use `--link-mode=copy` to suppress this warning.\n\
+    Installed 34 packages in 397ms\n...F.FFFFFFFFF                               \
+    \                            [100%]\n=================================== FAILURES\
+    \ ===================================\nE   AttributeError: 'ConverterOptionsWidget'\
+    \ object has no attribute 'apply_preset'\n/tmp/snipnest-red3/tests/unit/test_ux_wave3.py:62:\
+    \ AttributeError: 'ConverterOptionsWidget' object has no attribute 'apply_preset'\n\
+    E   AssertionError: assert '/tmp/delta-t...л0/снимок.jpg' == 'снимок.jpg'\n  \
+    \    \n      - снимок.jpg\n      + /tmp/delta-terminal-.delta-fs-1P6BB0/pytest-of-sato/pytest-0/test_в_колонке_имя_файла_а_пол0/снимок.jpg\n\
+    /tmp/snipnest-red3/tests/ui/test_ux_wave3.py:52: AssertionError: assert '/tmp/delta-t...л0/снимок.jpg'\
+    \ == 'снимок.jpg'\nE   AttributeError: 'ConverterPanel' object has no attribute\
+    \ '_parameters_button'. Did you mean: 'parameters_shown'?\n/tmp/snipnest-red3/tests/ui/test_ux_wave3.py:58:\
+    \ AttributeError: 'ConverterPanel' object has no attribute '_parameters_button'.\
+    \ Did you mean: 'parameters_shown'?\nE   AttributeError: module 'snipnest.ui.converter_panel'\
+    \ has no attribute 'open_path'\n\nThe above exception was the direct cause of\
+    \ the following exception:\nE   AttributeError: 'module' object at snipnest.ui.converter_panel\
+    \ has no attribute 'open_path'\n/tmp/snipnest-red3/.venv/lib/python3.12/site-packages/_pytest/monkeypatch.py:97:\
+    \ AttributeError: 'module' object at snipnest.ui.converter_panel has no attribute\
+    \ 'open_path'\nE   AttributeError: 'ConverterOptionsWidget' object has no attribute\
+    \ 'metadata_fields'. Did you mean: '_media_fields'?\n/tmp/snipnest-red3/tests/ui/test_ux_wave3.py:88:\
+    \ AttributeError: 'ConverterOptionsWidget' object has no attribute 'metadata_fields'.\
+    \ Did you mean: '_media_fields'?\nE   AttributeError: module 'snipnest.ui.converter_panel'\
+    \ has no attribute 'read_metadata'\n\nThe above exception was the direct cause\
+    \ of the following exception:\nE   AttributeError: 'module' object at snipnest.ui.converter_panel\
+    \ has no attribute 'read_metadata'\n/tmp/snipnest-red3/.venv/lib/python3.12/site-packages/_pytest/monkeypatch.py:97:\
+    \ AttributeError: 'module' object at snipnest.ui.converter_panel has no attribute\
+    \ 'read_metadata'\nE   AttributeError: 'ConverterOptionsWidget' object has no\
+    \ attribute '_preset_combo'\n/tmp/snipnest-red3/tests/ui/test_ux_wave3.py:115:\
+    \ AttributeError: 'ConverterOptionsWidget' object has no attribute '_preset_combo'\n\
+    E   AssertionError: assert '/tmp/delta-t...ии/снимок.jpg' == 'снимок.jpg'\n  \
+    \    \n      - снимок.jpg\n      + /tmp/delta-terminal-.delta-fs-1P6BB0/pytest-of-sato/pytest-0/test_файлы_в_списке_показывают0/фотографии/снимок.jpg\n\
+    /tmp/snipnest-red3/tests/integration/test_ux_wave3.py:44: AssertionError: assert\
+    \ '/tmp/delta-t...ии/снимок.jpg' == 'снимок.jpg'\nE   AttributeError: 'ConverterPanel'\
+    \ object has no attribute '_results_folder'\n/tmp/snipnest-red3/tests/integration/test_ux_wave3.py:62:\
+    \ AttributeError: 'ConverterPanel' object has no attribute '_results_folder'\n\
+    E   AttributeError: module 'snipnest.ui.converter_panel' has no attribute 'open_path'\n\
+    \nThe above exception was the direct cause of the following exception:\nE   AttributeError:\
+    \ 'module' object at snipnest.ui.converter_panel has no attribute 'open_path'\n\
+    /tmp/snipnest-red3/.venv/lib/python3.12/site-packages/_pytest/monkeypatch.py:97:\
+    \ AttributeError: 'module' object at snipnest.ui.converter_panel has no attribute\
+    \ 'open_path'\n=========================== short test summary info ============================\n\
+    FAILED tests/unit/test_ux_wave3.py::test_пресет_задаёт_формат_и_качество - At...\n\
+    FAILED tests/ui/test_ux_wave3.py::test_в_колонке_имя_файла_а_полный_путь_в_подсказке\n\
+    FAILED tests/ui/test_ux_wave3.py::test_параметры_сворачиваются_и_разворачиваются\n\
+    FAILED tests/ui/test_ux_wave3.py::test_кнопка_открывает_папку_с_результатами\n\
+    FAILED tests/ui/test_ux_wave3.py::test_у_полей_метаданных_есть_подсказка - At...\n\
+    FAILED tests/ui/test_ux_wave3.py::test_метаданные_берутся_из_исходного_файла\n\
+    FAILED tests/ui/test_ux_wave3.py::test_пресет_применяет_набор_целиком - Attri...\n\
+    FAILED tests/integration/test_ux_wave3.py::test_файлы_в_списке_показываются_по_имени\n\
+    FAILED tests/integration/test_ux_wave3.py::test_папка_результатов_берётся_из_готовых_файлов\n\
+    FAILED tests/e2e/test_ux_wave3.py::test_сценарий_конвертера_с_пресетом_и_метаданными\n\
+    КРИТЕРИЙ НЕ ВЫПОЛНЕН: волна 3 улучшений работает — тесты задачи не зелёные\n..............................F......................F..................\
+    \ [ 12%]\n........FF..............................................................\
+    \ [ 25%]\n............................................................FFFFFF......\
+    \ [ 38%]\n........................................................................\
+    \ [ 51%]\n........................................................................\
+    \ [ 64%]\n........................................................................\
+    \ [ 77%]\n........................................................................\
+    \ [ 90%]\n..............F.........................................           \
+    \      [100%]\n=================================== FAILURES ===================================\n\
+    E   AttributeError: module 'snipnest.ui.converter_panel' has no attribute 'open_path'\n\
+    \nThe above exception was the direct cause of the following exception:\nE   AttributeError:\
+    \ 'module' object at snipnest.ui.converter_panel has no attribute 'open_path'\n\
+    /tmp/snipnest-red3/.venv/lib/python3.12/site-packages/_pytest/monkeypatch.py:97:\
+    \ AttributeError: 'module' object at snipnest.ui.converter_panel has no attribute\
+    \ 'open_path'\nE   subprocess.CalledProcessError: Command '['git', 'remote', 'get-url',\
+    \ 'origin']' returned non-zero exit status 128.\n/home/sato/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/subprocess.py:571:\
+    \ subprocess.CalledProcessError: Command '['git', 'remote', 'get-url', 'origin']'\
+    \ returned non-zero exit status 128.\nE   AssertionError: assert '/tmp/delta-t...ии/снимок.jpg'\
+    \ == 'снимок.jpg'\n      \n      - снимок.jpg\n      + /tmp/delta-terminal-.delta-fs-1P6BB0/pytest-of-sato/pytest-1/test_файлы_в_списке_показывают0/фотографии/снимок.jpg\n\
+    /tmp/snipnest-red3/tests/integration/test_ux_wave3.py:44: AssertionError: assert\
+    \ '/tmp/delta-t...ии/снимок.jpg' == 'снимок.jpg'\nE   AttributeError: 'ConverterPanel'\
+    \ object has no attribute '_results_folder'\n/tmp/snipnest-red3/tests/integration/test_ux_wave3.py:62:\
+    \ AttributeError: 'ConverterPanel' object has no attribute '_results_folder'\n\
+    E   AssertionError: assert '/tmp/delta-t...л0/снимок.jpg' == 'снимок.jpg'\n  \
+    \    \n      - снимок.jpg\n      + /tmp/delta-terminal-.delta-fs-1P6BB0/pytest-of-sato/pytest-1/test_в_колонке_имя_файла_а_пол0/снимок.jpg\n\
+    /tmp/snipnest-red3/tests/ui/test_ux_wave3.py:52: AssertionError: assert '/tmp/delta-t...л0/снимок.jpg'\
+    \ == 'снимок.jpg'\nE   AttributeError: 'ConverterPanel' object has no attribute\
+    \ '_parameters_button'. Did you mean: 'parameters_shown'?\n/tmp/snipnest-red3/tests/ui/test_ux_wave3.py:58:\
+    \ AttributeError: 'ConverterPanel' object has no attribute '_parameters_button'.\
+    \ Did you mean: 'parameters_shown'?\nE   AttributeError: module 'snipnest.ui.converter_panel'\
+    \ has no attribute 'open_path'\n\nThe above exception was the direct cause of\
+    \ the following exception:\nE   AttributeError: 'module' object at snipnest.ui.converter_panel\
+    \ has no attribute 'open_path'\n/tmp/snipnest-red3/.venv/lib/python3.12/site-packages/_pytest/monkeypatch.py:97:\
+    \ AttributeError: 'module' object at snipnest.ui.converter_panel has no attribute\
+    \ 'open_path'\nE   AttributeError: 'ConverterOptionsWidget' object has no attribute\
+    \ 'metadata_fields'. Did you mean: '_media_fields'?\n/tmp/snipnest-red3/tests/ui/test_ux_wave3.py:88:\
+    \ AttributeError: 'ConverterOptionsWidget' object has no attribute 'metadata_fields'.\
+    \ Did you mean: '_media_fields'?\nE   AttributeError: module 'snipnest.ui.converter_panel'\
+    \ has no attribute 'read_metadata'\n\nThe above exception was the direct cause\
+    \ of the following exception:\nE   AttributeError: 'module' object at snipnest.ui.converter_panel\
+    \ has no attribute 'read_metadata'\n/tmp/snipnest-red3/.venv/lib/python3.12/site-packages/_pytest/monkeypatch.py:97:\
+    \ AttributeError: 'module' object at snipnest.ui.converter_panel has no attribute\
+    \ 'read_metadata'\nE   AttributeError: 'ConverterOptionsWidget' object has no\
+    \ attribute '_preset_combo'\n/tmp/snipnest-red3/tests/ui/test_ux_wave3.py:115:\
+    \ AttributeError: 'ConverterOptionsWidget' object has no attribute '_preset_combo'\n\
+    E   AttributeError: 'ConverterOptionsWidget' object has no attribute 'apply_preset'\n\
+    /tmp/snipnest-red3/tests/unit/test_ux_wave3.py:62: AttributeError: 'ConverterOptionsWidget'\
+    \ object has no attribute 'apply_preset'\n=========================== short test\
+    \ summary info ============================\nFAILED tests/e2e/test_ux_wave3.py::test_сценарий_конвертера_с_пресетом_и_метаданными\n\
+    FAILED tests/integration/test_desktop_entry.py::test_удалённый_репозиторий_новый\n\
+    FAILED tests/integration/test_ux_wave3.py::test_файлы_в_списке_показываются_по_имени\n\
+    FAILED tests/integration/test_ux_wave3.py::test_папка_результатов_берётся_из_готовых_файлов\n\
+    FAILED tests/ui/test_ux_wave3.py::test_в_колонке_имя_файла_а_полный_путь_в_подсказке\n\
+    FAILED tests/ui/test_ux_wave3.py::test_параметры_сворачиваются_и_разворачиваются\n\
+    FAILED tests/ui/test_ux_wave3.py::test_кнопка_открывает_папку_с_результатами\n\
+    FAILED tests/ui/test_ux_wave3.py::test_у_полей_метаданных_есть_подсказка - At...\n\
+    FAILED tests/ui/test_ux_wave3.py::test_метаданные_берутся_из_исходного_файла\n\
+    FAILED tests/ui/test_ux_wave3.py::test_пресет_применяет_набор_целиком - Attri...\n\
+    FAILED tests/unit/test_ux_wave3.py::test_пресет_задаёт_формат_и_качество - At...\n\
+    КРИТЕРИЙ НЕ ВЫПОЛНЕН: весь набор тестов зелёный — падают тесты вне задачи\nAll\
+    \ checks passed!\n155 files already formatted\nSuccess: no issues found in 71\
+    \ source files\nзнаменатель: 89\nпроверено: 89\nпропущено: 0\nдуг пройдено: 8\n\
+    код возврата: 1"
+  passability: 'Тот же оракул на ветке orch/022-ux-improvements-wave3 с реализацией
+    печатает «OK: волна 3 улучшений на месте» и возвращает 0. Проверяется: в колонке
+    «Файл» видно имя файла, а полный путь лежит в подсказке строки; кнопка «Параметры»
+    сворачивает и разворачивает панель параметров, и список файлов получает освободившееся
+    место; кнопка «Открыть папку с результатами» открывает папку; у полей метаданных
+    есть подсказка, кнопка «Взять из исходного файла» заполняет их значениями исходника
+    (у фото название исходника становится описанием), а выбор пресета «WebP, качество
+    80» задаёт формат и качество разом. Полный набор тестов зелёный, ruff и mypy —
+    без замечаний, знаменатель обязательств 89/89. Тот же оракул на чистой основной
+    ветке (реализация волны 3 убрана, тесты и сам оракул на месте) даёт красный вывод
+    выше: модулей snipnest.convert.metadata и snipnest.ui.converter_presets ещё нет,
+    у панели нет кнопки параметров и кнопки «Открыть папку с результатами», а тесты
+    задачи падают.'

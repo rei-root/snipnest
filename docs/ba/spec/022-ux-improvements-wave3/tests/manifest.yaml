@@ -1,0 +1,60 @@
+tests:
+- id: T-ux3-metadata-parse
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_ux_wave3.py
+  fn: test_метаданные_разбираются_из_вывода_ffprobe
+- id: T-ux3-metadata-garbage
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_ux_wave3.py
+  fn: test_мусор_в_выводе_ffprobe_не_ломает_разбор
+- id: T-ux3-no-ffprobe
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_ux_wave3.py
+  fn: test_без_ffprobe_метаданных_нет
+- id: T-ux3-preset
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_ux_wave3.py
+  fn: test_пресет_задаёт_формат_и_качество
+- id: T-ux3-preset-kinds
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_ux_wave3.py
+  fn: test_пресеты_перечисляют_все_виды_файлов
+- id: T-ux3-scope-local
+  layer: unit
+  covers:
+  - R1
+  - R2
+  - R6
+  file: tests/unit/test_scope.py
+  fn: test_приложение_локальное_и_однопользовательское
+- id: T-ux3-file-names
+  layer: integration
+  covers:
+  - R3
+  file: tests/integration/test_ux_wave3.py
+  fn: test_файлы_в_списке_показываются_по_имени
+- id: T-ux3-results-folder
+  layer: integration
+  covers:
+  - R3
+  file: tests/integration/test_ux_wave3.py
+  fn: test_папка_результатов_берётся_из_готовых_файлов
+- id: T-ux3-scenario
+  layer: e2e
+  covers:
+  - R3
+  - R4
+  - R5
+  - AC1
+  file: tests/e2e/test_ux_wave3.py
+  fn: test_сценарий_конвертера_с_пресетом_и_метаданными
