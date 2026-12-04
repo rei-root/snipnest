@@ -1,0 +1,117 @@
+entries:
+- id: SRC-I1
+  phase: интервью
+  kind: api
+  title: PyInstaller 6.22 — spec-файл собирает программу по импортам, новые модули
+    пакета попадают в бандл сами
+  findings: "Сборщик один и тот же для программы и для установщика (packaging/snipnest.spec):\n\
+    точка входа переключается переменной SNIPNEST_ENTRY, имя программы — SNIPNEST_NAME.\n\
+    1) Analysis идёт по импортам от точки входа: новая вкладка «Конвертер» попадает\n\
+    \   в собранную программу сама, отдельного hiddenimport добавлять не нужно.\n\
+    2) excludes перечисляет неиспользуемые модули Qt — новых зависимостей у конвертера\n\
+    \   нет (только PySide6, который уже в пакете), список трогать не нужно.\n3) Сведения\
+    \ о сборке (версия и адрес релиза) кладутся внутрь установщика файлом\n   installer-build-info.json\
+    \ — его содержимое собирается из версии пакета.\n4) Точка входа программы (packaging/entry.py)\
+    \ и точка входа установщика\n   (packaging/installer_entry.py) разные, но обе\
+    \ ведут в тот же пакет snipnest."
+  url: https://pyinstaller.org/en/stable/spec-files.html
+  version: PyInstaller 6.22.3 (установлен в venv проекта; в pyproject.toml — pyinstaller>=6.10)
+  currency_evidence: 'официальная документация PyInstaller по spec-файлам плюс локальная
+    проверка: в packaging/snipnest.spec Analysis берёт pathex=[src] и следует импортам,
+    отдельного hiddenimport для нового пакета snipnest.convert не требуется — он импортируется
+    из snipnest.ui.converter_panel, а тот из snipnest.ui.window'
+  topics:
+  - 'Analysis: точка входа, pathex, hiddenimports, excludes'
+  - 'datas: файлы, которые не модули (логотип, .desktop, сведения о сборке)'
+  - 'одна сборка — три артефакта: entry.py и installer_entry.py'
+  deprecated_apis: []
+  applies_to: []
+  recorded_at: '2026-12-04T11:03:00+00:00'
+- id: SRC-C1
+  phase: интервью
+  kind: capabilities
+  title: 'Возможности релизного конвейера: сборка по тегу, имя артефактов из версии
+    пакета, проверка релиза'
+  findings: "Что конвейер умеет уже сегодня:\n1) CI собирает три артефакта по тегу\
+    \ «v*» и выкладывает их в Releases — новая версия\n   требует только тега, а не\
+    \ правок в workflow.\n2) Имя пакета, имя образа и адрес релиза читаются из одной\
+    \ строки — версии пакета\n   (packaging/common.sh: app_version). Поэтому «поднять\
+    \ номер релиза» — это одна\n   правка в src/snipnest/__init__.py.\n3) Проверка\
+    \ релиза (bin/check-release-version.sh) проверяет: версия пакета, имена\n   артефактов,\
+    \ отсутствие прежней версии в коде, тестах и README, а также сведения\n   о сборке\
+    \ внутри установщика. Для следующего релиза скрипт переписывается под\n   новую\
+    \ версию — так делали все три прошлых релиза (009, 012, 015).\n4) Установка пользователя\
+    \ (лаунчер ~/.local/bin/snipnest, ярлык в меню, иконки в\n   ~/.local/share/icons)\
+    \ снимается теми же путями, которыми ставится: скрипт\n   packaging/install-desktop-entry.sh."
+  url: https://github.com/rei-root/snipnest
+  version: репозиторий snipnest, ветка main после задачи 017 (коммит 58a43cd)
+  currency_evidence: 'файлы репозитория прочитаны в этой сессии: .github/workflows/release.yml
+    (сборка по тегу v*), packaging/common.sh (app_version, deb_name, appimage_name,
+    release_url), bin/check-release-version.sh (проверка релиза)'
+  topics:
+  - сборка установщика, образа и пакета по тегу версии
+  - имя артефактов и адрес релиза вычисляются из версии пакета
+  - проверка релиза скриптом bin/check-release-version.sh
+  - 'снос глобальной установки: лаунчер, ярлык, иконки'
+  deprecated_apis: []
+  applies_to: []
+  capabilities:
+  - id: C-1
+    name: Сборка установщика, образа и пакета по тегу версии в CI
+    decision: нужно
+    rationale: 'владелец просит «обнови сами установщики» и «сливай все в меин, поднимай
+      номер релиза»: артефакты собираются по тегу v0.2.4 тем же конвейером, новых
+      движков не нужно'
+  - id: C-2
+    name: Имя артефактов и адрес релиза вычисляются из версии пакета
+    decision: нужно
+    rationale: владелец просит поднять последнюю цифру версии; правка в одном месте
+      (src/snipnest/__init__.py) тянет за собой имена пакета, образа и адрес релиза
+  - id: C-3
+    name: Проверка релиза скриптом bin/check-release-version.sh
+    decision: нужно
+    rationale: 'критерий приёмки: проверка релиза переписана под 0.2.4, на прежней
+      версии падает, на новой проходит — так делали все три прошлых релиза'
+  - id: C-4
+    name: 'Снос глобальной установки: лаунчер, ярлык, иконки'
+    decision: нужно
+    rationale: владелец прямо просит «удали глобавльную установленную версию в моей
+      системе (я хочу проверить установщики)»
+  recorded_at: '2026-12-04T11:03:00+00:00'
+- id: SRC-K1
+  phase: код
+  kind: api
+  title: PyInstaller 6.22 — сборка программы и установщика одним spec-файлом; версия
+    пакета — единственный источник имён артефактов
+  findings: "Как устроено то, что меняется в этой задаче:\n1) Версия объявлена в одном\
+    \ месте — src/snipnest/__init__.py (__version__). Её читают:\n   packaging/common.sh\
+    \ (app_version оттуда берёт deb_name, appimage_name, release_url),\n   сборщик\
+    \ установщика (installer-build-info.json с версией и адресом релиза),\n   тесты\
+    \ релиза и README.\n2) Поэтому правка релиза — это одна строка в пакете плюс чтение\
+    \ её в тестах и\n   README; в packaging/ и .github/ версии нет вовсе, и добавлять\
+    \ её туда не нужно.\n3) Сборка программы и сборка установщика идут одним spec-файлом:\
+    \ меняется только\n   точка входа (SNIPNEST_ENTRY) и имя программы (SNIPNEST_NAME).\
+    \ Новый пакет\n   snipnest.convert попадает в бандл сам — по импортам из snipnest.ui.window;\n\
+    \   excludes трогать не нужно, новых зависимостей у конвертера нет.\n4) CI собирает\
+    \ три артефакта по тегу «v*» и выкладывает их в Releases; проверка\n   релиза\
+    \ (bin/check-release-version.sh) проверяет версию, имена артефактов,\n   отсутствие\
+    \ прежней версии в коде, тестах и README и сведения о сборке внутри\n   установщика.\n\
+    5) Глобальная установка пользователя ставится скриптом\n   packaging/install-desktop-entry.sh\
+    \ (лаунчер, ярлык, иконки) и снимается теми же\n   путями: снос установки не трогает\
+    \ настройки приложения и компоненты."
+  url: https://pyinstaller.org/en/stable/spec-files.html
+  version: PyInstaller 6.22.3 (установлен в venv проекта; в pyproject.toml — pyinstaller>=6.10)
+  currency_evidence: 'официальная документация PyInstaller по spec-файлам плюс локальная
+    проверка в этой сессии: packaging/snipnest.spec (Analysis, pathex, hiddenimports,
+    excludes), packaging/common.sh (app_version, deb_name, appimage_name, release_url),
+    .github/workflows/release.yml (сборка по тегу v*)'
+  topics:
+  - 'версия пакета как единственный источник: __version__ в src/snipnest/__init__.py'
+  - 'производные имена: deb_name, appimage_name, release_url в packaging/common.sh'
+  - 'сборка по тегу в CI: push tags v*'
+  - 'spec-файл: точка входа, pathex, excludes — новые модули пакета попадают сами'
+  deprecated_apis: []
+  applies_to:
+  - package: pyinstaller
+    version: '6.22'
+  recorded_at: '2026-12-04T11:05:57+00:00'
