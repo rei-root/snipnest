@@ -74,6 +74,11 @@ class TopControls(QWidget):
         self.link_edit.setClearButtonEnabled(True)
         layout.addWidget(self.link_edit)
 
+        self.link_preview = QLabel("", box)
+        self.link_preview.setWordWrap(True)
+        self.link_preview.setVisible(False)
+        layout.addWidget(self.link_preview)
+
         buttons = QHBoxLayout()
         self.download_button = QPushButton("Скачать", box)
         self.download_button.setObjectName("primaryButton")
@@ -95,6 +100,18 @@ class TopControls(QWidget):
 
         self.choose_destination_button = QPushButton("Выбрать папку", box)
         layout.addWidget(self.choose_destination_button)
+
+        self.open_destination_button = QPushButton("Открыть папку", box)
+        layout.addWidget(self.open_destination_button)
+
+        self.destination_warning = QLabel("", box)
+        self.destination_warning.setWordWrap(True)
+        self.destination_warning.setVisible(False)
+        layout.addWidget(self.destination_warning)
+
+        self.choose_destination_warning_button = QPushButton("Выбрать папку", box)
+        self.choose_destination_warning_button.setVisible(False)
+        layout.addWidget(self.choose_destination_warning_button)
         return box
 
     def _build_format_row(self) -> QWidget:
@@ -120,3 +137,16 @@ class TopControls(QWidget):
     def destination_text(self) -> str:
         """Текущая папка сохранения."""
         return self.destination_edit.text()
+
+    # -- показатели ---------------------------------------------------------
+
+    def set_link_preview(self, text: str) -> None:
+        """Плашка под полем ссылки: вид источника и ожидаемое имя."""
+        self.link_preview.setText(text)
+        self.link_preview.setVisible(bool(text))
+
+    def set_destination_warning(self, text: str) -> None:
+        """Предупреждение о папке сохранения (пустая строка — всё в порядке)."""
+        self.destination_warning.setText(text)
+        self.destination_warning.setVisible(bool(text))
+        self.choose_destination_warning_button.setVisible(bool(text))

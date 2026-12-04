@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
+from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut, QShowEvent
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -29,12 +29,13 @@ from ..components.finder import find_component
 from ..components.installer import ComponentInstaller
 from ..components.state import ComponentState
 from ..formats import FormatKind, SaveFormat
-from ..jobs import DownloadJob, JobEvent
-from ..settings import Settings
+from ..jobs import DownloadJob, JobEvent, JobEventKind, JobState
+from ..settings import Settings, parse_splitter_sizes
 from ..sources import SourceKind, SourceRegistry
 from .about import AboutDialog
 from .bridge import JobEventBridge
 from .components_dialog import ComponentsDialog
+from .components_status import component_status
 from .controller import JobController
 from .controls import TopControls
 from .converter_panel import ConverterPanel
@@ -43,11 +44,14 @@ from .files import open_path
 from .format_selector import FormatSelector
 from .imaging import convert_image
 from .link_edit import split_links
+from .link_preview import describe_link
 from .logarea import LogArea
 from .menus import AppMenuBar
 from .models import JobRow, plural_downloads
+from .notifier import Notifier
 from .panel import JobsPanel
 from .presenter import EventPresenter
+from .progress import summarize_progress
 from .settings_actions import SettingsActions
 from .settings_dialog import SettingsDialog
 from .theme import Theme, apply_theme
@@ -74,17 +78,17 @@ class MainWindow(DropTargetMixin, QMainWindow):
         self._bridge = JobEventBridge(self)
         self._counter = 0
         self._controller = JobController(self._bridge, self)
-
-        apply_theme(Theme.parse(self._settings.theme))
-        self.setWindowIcon(app_icon())
-
-        self._build_ui()
         self._actions = SettingsActions(
             self,
             self._settings,
             self._set_status,
             self._on_destination_changed,
         )
+
+        apply_theme(Theme.parse(self._settings.theme))
+        self.setWindowIcon(app_icon())
+
+        self._build_ui()
         self._presenter = EventPresenter(self._set_status, self._append_log)
         self._build_menu()
         self._connect_signals()
@@ -97,6 +101,11 @@ class MainWindow(DropTargetMixin, QMainWindow):
         self._update_format_choices("")
         self._menu.set_theme(Theme.parse(self._settings.theme))
         self._build_shortcuts()
+        self._notifier = Notifier(app_icon(), self)
+        self._restore_window_state()
+        self._check_destination()
+        self._update_components_status()
+        self._update_aggregate_progress()
 
     # -- построение интерфейса --------------------------------------------
 
@@ -108,6 +117,7 @@ class MainWindow(DropTargetMixin, QMainWindow):
         root.addWidget(self._controls)
 
         splitter = QSplitter(self)
+        self._splitter = splitter
         self._panel = JobsPanel(
             self._cancel_job,
             self._retry_job,
@@ -116,6 +126,9 @@ class MainWindow(DropTargetMixin, QMainWindow):
             on_retry_failed=self._retry_failed,
             on_open_folder=self._open_folder,
             on_message=self._set_status,
+            on_cookies=self._actions.choose_youtube_cookies,
+            on_show_log=self._show_log,
+            on_components=self.show_component_wizard,
         )
         splitter.addWidget(self._panel)
         self._log = LogArea(splitter)
@@ -159,7 +172,8 @@ class MainWindow(DropTargetMixin, QMainWindow):
         self._progress_bar = QProgressBar(box)
         self._progress_bar.setRange(0, 100)
         self._progress_bar.setValue(0)
-        self._progress_bar.setTextVisible(False)
+        self._progress_bar.setTextVisible(True)
+        self._progress_bar.setFormat("Загрузок нет")
         layout.addWidget(self._progress_bar, 1)
 
         self._status_label = QLabel("Готов к работе", box)
@@ -171,6 +185,10 @@ class MainWindow(DropTargetMixin, QMainWindow):
         self._controls.link_edit.returnPressed.connect(self._on_link_returned)
         self._controls.link_edit.links_pasted.connect(self._on_links_pasted)
         self._controls.choose_destination_button.clicked.connect(self._actions.choose_destination)
+        self._controls.choose_destination_warning_button.clicked.connect(
+            self._actions.choose_destination
+        )
+        self._controls.open_destination_button.clicked.connect(self._open_destination_folder)
         self._log.toggle_button.toggled.connect(self._on_log_button_toggled)
         self._bridge.events_ready.connect(self._drain_events)
         self._controls.link_edit.textChanged.connect(self._on_link_changed)
@@ -379,8 +397,17 @@ class MainWindow(DropTargetMixin, QMainWindow):
     # -- выбор формата ------------------------------------------------------
 
     def _on_link_changed(self, text: str) -> None:
-        """Ссылка изменилась: форматы под неё."""
+        """Ссылка изменилась: форматы и превью под неё."""
         self._update_format_choices(text)
+        self._update_link_preview(text)
+
+    def _update_link_preview(self, text: str) -> None:
+        """Плашка под полем: вид источника и ожидаемое имя файла."""
+        url = text.strip()
+        if not url:
+            self._controls.set_link_preview("")
+            return
+        self._controls.set_link_preview(describe_link(url, self._registry))
 
     def _update_format_choices(self, text: str) -> None:
         """Показать форматы для того, что в поле ссылки.
@@ -424,7 +451,25 @@ class MainWindow(DropTargetMixin, QMainWindow):
             return
         self._presenter.apply(row, event)
         self._panel.update_row(event.job_id)
-        self._progress_bar.setValue(row.progress_percent)
+        self._update_aggregate_progress()
+        if event.kind is JobEventKind.STATE_CHANGED and event.state is JobState.DONE:
+            self._notify_finished(row)
+
+    def _update_aggregate_progress(self) -> None:
+        """Общий прогресс: сколько завершено и средний процент."""
+        summary = summarize_progress(self._panel.rows())
+        self._progress_bar.setValue(summary.average)
+        self._progress_bar.setFormat(summary.label)
+        self._notifier.set_active(self._panel.active_count())
+
+    def _notify_finished(self, row: JobRow) -> None:
+        """Загрузка завершена: сообщить системным уведомлением."""
+        result = row.result_label or "Файлы скачаны"
+        self._notifier.notify("Загрузка завершена", f"{row.url} — {result}")
+
+    def _show_log(self) -> None:
+        """Показать область лога."""
+        self._on_log_toggled(True)
 
     def _cancel_job(self, job_id: str) -> None:
         """Остановить выбранную загрузку."""
@@ -515,8 +560,26 @@ class MainWindow(DropTargetMixin, QMainWindow):
         box.open()
 
     def _on_destination_changed(self, destination: str) -> None:
-        """Папка сохранения изменилась: показать её."""
+        """Папка сохранения изменилась: показать её и проверить."""
         self._controls.destination_edit.setText(destination)
+        self._check_destination()
+
+    def _check_destination(self) -> None:
+        """Проверить папку сохранения: есть ли она."""
+        destination = self._settings.destination
+        if destination and not Path(destination).is_dir():
+            self._controls.set_destination_warning(f"Папка сохранения не найдена: {destination}")
+            return
+        self._controls.set_destination_warning("")
+
+    def _open_destination_folder(self) -> None:
+        """Открыть папку сохранения."""
+        self._open_folder(self._settings.destination)
+
+    def _update_components_status(self) -> None:
+        """Показать в главном окне, каких компонентов не хватает."""
+        text, missing = component_status(self._settings, self._registry)
+        self._panel.set_components_status(text, missing)
 
     # -- компоненты ---------------------------------------------------------
 
@@ -590,12 +653,66 @@ class MainWindow(DropTargetMixin, QMainWindow):
             self._set_status("Подходящих файлов не найдено")
 
     def closeEvent(self, event: QCloseEvent) -> None:
-        """Остановить загрузки перед закрытием окна.
+        """Спросить об активных загрузках и закрыть окно.
 
         Иначе висящий поток QThread роняет приложение при выходе.
+
+        Спрашиваем только видимое окно: закрытие невидимого окна (например,
+        при выходе из приложения) молча отменяет загрузки.
         """
+        if self.isVisible() and self._has_active_jobs() and not self._confirm_close():
+            event.ignore()
+            return
+        self._save_window_state()
         self.shutdown()
         super().closeEvent(event)
+
+    def _has_active_jobs(self) -> bool:
+        """Есть ли загрузки, которые ещё идут."""
+        return self._panel.running_count() > 0
+
+    def _confirm_close(self) -> bool:
+        """Спросить владельца, закрывать ли приложение. True — закрывать."""
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Warning)
+        box.setWindowTitle("Загрузки ещё идут")
+        box.setText("Загрузки ещё идут — закрыть приложение?")
+        close_button = box.addButton("Закрыть", QMessageBox.ButtonRole.AcceptRole)
+        box.addButton("Отмена", QMessageBox.ButtonRole.RejectRole)
+        box.exec()
+        return box.clickedButton() is close_button
+
+    def _restore_window_state(self) -> None:
+        """Вернуть окно к тому виду, в каком его оставили."""
+        self.resize(self._settings.window_width, self._settings.window_height)
+        if self._settings.window_x >= 0 and self._settings.window_y >= 0:
+            self.move(self._settings.window_x, self._settings.window_y)
+        if not self._settings.log_expanded:
+            self._log.set_expanded(False)
+            self._log.toggle_button.setChecked(False)
+            self._menu.set_log_visible(False)
+
+    def showEvent(self, event: QShowEvent) -> None:
+        """Окно показано: вернуть сохранённые пропорции панелей.
+
+        Пропорции применяются только у показанного окна: у скрытого сплиттера
+        нет размера, и разметка всё равно пересчитает её по-своему.
+        """
+        super().showEvent(event)
+        sizes = parse_splitter_sizes(self._settings.splitter_sizes)
+        if sizes:
+            self._splitter.setSizes(sizes)
+
+    def _save_window_state(self) -> None:
+        """Запомнить размер, положение, пропорции сплиттера и состояние лога."""
+        self._settings.window_width = self.width()
+        self._settings.window_height = self.height()
+        self._settings.window_x = self.x()
+        self._settings.window_y = self.y()
+        if self.isVisible():
+            self._settings.splitter_sizes = ",".join(str(size) for size in self._splitter.sizes())
+        self._settings.log_expanded = self._log.expanded
+        self._actions.save()
 
     def shutdown(self) -> None:
         """Остановить все загрузки и дождаться потоков."""

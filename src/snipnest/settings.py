@@ -19,18 +19,29 @@ __all__ = [
     "DEFAULT_CONVERTER_PARALLEL",
     "DEFAULT_DESTINATION",
     "DEFAULT_THEME",
+    "DEFAULT_WINDOW_HEIGHT",
+    "DEFAULT_WINDOW_POSITION",
+    "DEFAULT_WINDOW_WIDTH",
     "KeyringStore",
     "FileSecretStore",
     "CONFIG_DIR",
     "CONFIG_FILE",
     "KEYRING_SERVICE",
     "KEYRING_USERNAME",
+    "parse_splitter_sizes",
 ]
 
 DEFAULT_DESTINATION = Path.home() / "Изображения" / "Pinterest"
 
 #: Тема по умолчанию: пока владелец не выбрал, приложение следует системе.
 DEFAULT_THEME = "system"
+
+#: Размер окна по умолчанию: пока владелец не менял, берём эти.
+DEFAULT_WINDOW_WIDTH = 940
+DEFAULT_WINDOW_HEIGHT = 700
+
+#: Положение окна по умолчанию: -1 — «не задано», окно откроется по центру.
+DEFAULT_WINDOW_POSITION = -1
 
 #: Сколько файлов конвертировать одновременно по умолчанию: по числу ядер.
 DEFAULT_CONVERTER_PARALLEL = max(1, os.cpu_count() or 1)
@@ -90,6 +101,16 @@ class FileSecretStore:
             return
 
 
+def parse_splitter_sizes(text: str) -> list[int]:
+    """Пропорции сплиттера из сохранённой строки: «700,200» → [700, 200].
+
+    Мусор в строке пропускается: лучше открыть окно с разумными пропорциями,
+    чем не открыть его вовсе.
+    """
+    parts = [chunk.strip() for chunk in text.split(",")]
+    return [int(chunk) for chunk in parts if chunk.isdigit()]
+
+
 class Settings:
     """Настройки приложения: папка сохранения, пути к бинарникам, токен."""
 
@@ -120,6 +141,12 @@ class Settings:
         self.converter_scale_width: int = 1920
         self.converter_output_dir: str = ""
         self.converter_parallel: int = DEFAULT_CONVERTER_PARALLEL
+        self.window_width: int = DEFAULT_WINDOW_WIDTH
+        self.window_height: int = DEFAULT_WINDOW_HEIGHT
+        self.window_x: int = DEFAULT_WINDOW_POSITION
+        self.window_y: int = DEFAULT_WINDOW_POSITION
+        self.splitter_sizes: str = ""
+        self.log_expanded: bool = True
         self.load()
 
     def load(self) -> None:
@@ -157,7 +184,36 @@ class Settings:
         theme = data.get("theme")
         if isinstance(theme, str) and theme:
             self.theme = theme
+        self._load_window_state(data)
         self._load_converter(data)
+
+    def _load_window_state(self, data: dict[str, object]) -> None:
+        """Прочитать состояние окна: размер, положение, сплиттер, лог.
+
+        Числа читаются осторожно: в конфиге может лежать строка или мусор —
+        такое значение состояние окна не ломает, а просто не применяется.
+        """
+        for name, low, high in (
+            ("window_width", 320, 10000),
+            ("window_height", 240, 10000),
+            ("window_x", -1, 10000),
+            ("window_y", -1, 10000),
+        ):
+            value = data.get(name)
+            if isinstance(value, bool):
+                continue
+            if isinstance(value, int) and low <= value <= high:
+                setattr(self, name, value)
+            elif isinstance(value, str) and value.lstrip("-").isdigit():
+                number = int(value)
+                if low <= number <= high:
+                    setattr(self, name, number)
+        sizes = data.get("splitter_sizes")
+        if isinstance(sizes, str):
+            self.splitter_sizes = sizes
+        expanded = data.get("log_expanded")
+        if isinstance(expanded, bool):
+            self.log_expanded = expanded
 
     def _load_converter(self, data: dict[str, object]) -> None:
         """Прочитать настройки конвертера.
@@ -223,6 +279,12 @@ class Settings:
             "converter_scale_width": self.converter_scale_width,
             "converter_output_dir": self.converter_output_dir,
             "converter_parallel": self.converter_parallel,
+            "window_width": self.window_width,
+            "window_height": self.window_height,
+            "window_x": self.window_x,
+            "window_y": self.window_y,
+            "splitter_sizes": self.splitter_sizes,
+            "log_expanded": self.log_expanded,
         }
         self._config_path.write_text(
             json.dumps(data, ensure_ascii=False, indent=2) + "\n",

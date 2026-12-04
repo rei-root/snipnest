@@ -221,7 +221,7 @@ def test_событие_ошибки_пишется_в_лог(window: MainWindow
 def test_лог_сворачивается(window: MainWindow, qtbot) -> None:
     """Лог сворачивается анимацией — ждём конца и проверяем, что он скрыт."""
     window._log.toggle_button.setChecked(False)
-    qtbot.wait(600)
+    qtbot.waitUntil(lambda: not window._log.is_animating(), timeout=3000)
     assert window._log.view.isHidden()
 
 

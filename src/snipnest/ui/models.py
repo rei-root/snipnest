@@ -12,7 +12,25 @@ from pathlib import Path
 from ..downloader import DownloadResult
 from ..jobs import JobEvent, JobEventKind, JobState
 
-__all__ = ["JobRow", "STATE_LABELS", "format_speed", "format_result", "plural_downloads"]
+__all__ = [
+    "JobRow",
+    "STATE_LABELS",
+    "format_speed",
+    "format_result",
+    "plural_downloads",
+    "is_bot_check_error",
+]
+
+#: Признаки ошибки YouTube про проверку бота: нужен cookies.
+BOT_CHECK_MARKERS = (
+    "not a bot",
+    "не робот",
+    "sign in to confirm",
+    "confirm you are not",
+)
+
+#: Сколько символов ошибки показываем в строке; полный текст — в подсказке.
+ERROR_TEXT_LIMIT = 60
 
 STATE_LABELS: dict[JobState, str] = {
     JobState.QUEUED: "в очереди",
@@ -56,6 +74,19 @@ def plural_downloads(count: int) -> str:
     return f"{count} {word}"
 
 
+def is_bot_check_error(text: str) -> bool:
+    """True, если ошибка — просьба YouTube подтвердить, что ты не робот."""
+    lowered = text.lower()
+    return any(marker in lowered for marker in BOT_CHECK_MARKERS)
+
+
+def _shorten(text: str, limit: int = ERROR_TEXT_LIMIT) -> str:
+    """Обрезать длинный текст для ячейки; полный — в подсказке."""
+    if len(text) <= limit:
+        return text
+    return text[: limit - 1] + "…"
+
+
 @dataclasses.dataclass
 class JobRow:
     """Одна загрузка в списке: ссылка, состояние, прогресс, скорость, итог."""
@@ -78,6 +109,13 @@ class JobRow:
     def state_label(self) -> str:
         """Состояние по-русски."""
         return STATE_LABELS[self.state]
+
+    @property
+    def state_cell_label(self) -> str:
+        """Подпись состояния в строке; у ошибки — вместе с её текстом."""
+        if not self.error_text:
+            return self.state_label
+        return f"{self.state_label}: {_shorten(self.error_text)}"
 
     @property
     def progress_label(self) -> str:

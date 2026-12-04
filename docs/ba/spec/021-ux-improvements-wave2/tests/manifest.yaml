@@ -1,0 +1,99 @@
+tests:
+- id: T-ux2-summary
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_ux_wave2.py
+  fn: test_сводка_считает_завершённые_и_средний_процент
+- id: T-ux2-summary-empty
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_ux_wave2.py
+  fn: test_сводка_пустого_списка_нулевая
+- id: T-ux2-summary-done
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_ux_wave2.py
+  fn: test_завершённая_строка_даёт_сто_процентов
+- id: T-ux2-bot-error
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_ux_wave2.py
+  fn: test_ошибка_про_бота_распознаётся
+- id: T-ux2-not-bot-error
+  layer: unit
+  covers:
+  - R3
+  - R4
+  file: tests/unit/test_ux_wave2.py
+  fn: test_ошибка_не_про_бота_не_распознаётся
+- id: T-ux2-error-in-row
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_ux_wave2.py
+  fn: test_подпись_строки_с_ошибкой_содержит_её_текст
+- id: T-ux2-preview
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_ux_wave2.py
+  fn: test_превью_различает_альбом_картинку_и_видео
+- id: T-ux2-preview-unknown
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_ux_wave2.py
+  fn: test_превью_нераспознанной_ссылки_внятное
+- id: T-ux2-splitter-sizes
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_ux_wave2.py
+  fn: test_пропорции_сплиттера_читаются_из_строки
+- id: T-ux2-window-state
+  layer: unit
+  covers:
+  - R3
+  - R4
+  file: tests/unit/test_ux_wave2.py
+  fn: test_состояние_окна_сохраняется_и_читается
+- id: T-ux2-scope-local
+  layer: unit
+  covers:
+  - R1
+  - R2
+  - R6
+  file: tests/unit/test_scope.py
+  fn: test_приложение_локальное_и_однопользовательское
+- id: T-ux2-state-file
+  layer: integration
+  covers:
+  - R3
+  - R4
+  file: tests/integration/test_ux_wave2.py
+  fn: test_состояние_окна_записывается_в_файл_настроек
+- id: T-ux2-proportions
+  layer: integration
+  covers:
+  - R3
+  file: tests/integration/test_ux_wave2.py
+  fn: test_окно_открывается_с_теми_же_пропорциями
+- id: T-ux2-missing-folder
+  layer: integration
+  covers:
+  - R3
+  file: tests/integration/test_ux_wave2.py
+  fn: test_пропавшая_папка_сохранения_видна_в_окне
+- id: T-ux2-scenario
+  layer: e2e
+  covers:
+  - R3
+  - R4
+  - R5
+  - AC1
+  file: tests/e2e/test_ux_wave2.py
+  fn: test_сценарий_превью_ошибки_и_закрытия

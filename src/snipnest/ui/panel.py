@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
 
 from ..jobs import DownloadJob, JobState
 from .files_list import FilesList
-from .models import JobRow
+from .models import JobRow, is_bot_check_error
 
 __all__ = ["JobsPanel"]
 
@@ -78,6 +78,9 @@ class JobsPanel(QWidget):
         on_retry_failed: Callable[[list[str]], None] | None = None,
         on_open_folder: Callable[[str], None] | None = None,
         on_message: Callable[[str], None] | None = None,
+        on_cookies: Callable[[], None] | None = None,
+        on_show_log: Callable[[], None] | None = None,
+        on_components: Callable[[], None] | None = None,
     ) -> None:
         super().__init__(parent)
         self._on_cancel = on_cancel
@@ -86,12 +89,22 @@ class JobsPanel(QWidget):
         self._on_retry_failed = on_retry_failed or (lambda job_ids: None)
         self._on_open_folder = on_open_folder or (lambda folder: None)
         self._on_message = on_message or (lambda text: None)
+        self._on_cookies = on_cookies or (lambda: None)
+        self._on_show_log = on_show_log or (lambda: None)
+        self._on_components = on_components or (lambda: None)
         self._rows: dict[str, JobRow] = {}
         self._order: list[str] = []
         self._jobs: dict[str, DownloadJob] = {}
         self._fades: dict[str, _RowFade] = {}
 
         layout = QVBoxLayout(self)
+
+        self._components_label = QLabel("", self)
+        layout.addWidget(self._components_label)
+        self._components_button = QPushButton("Компоненты…", self)
+        self._components_button.clicked.connect(self._on_components)
+        self._components_button.setVisible(False)
+        layout.addWidget(self._components_button)
 
         self._empty_hint = QLabel(EMPTY_HINT, self)
         self._empty_hint.setWordWrap(True)
@@ -106,7 +119,7 @@ class JobsPanel(QWidget):
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         for index in range(1, len(_COLUMNS)):
             header.setSectionResizeMode(index, QHeaderView.ResizeMode.ResizeToContents)
-        self._table.itemSelectionChanged.connect(self._refresh_files)
+        self._table.itemSelectionChanged.connect(self._on_selection_changed)
         layout.addWidget(self._table)
 
         buttons = QHBoxLayout()
@@ -120,12 +133,18 @@ class JobsPanel(QWidget):
         self._retry_failed_button.clicked.connect(self._retry_failed)
         self._remove_done_button = QPushButton("Убрать завершённые", self)
         self._remove_done_button.clicked.connect(self._remove_done)
+        self._cookies_button = QPushButton("Настроить cookies YouTube…", self)
+        self._cookies_button.clicked.connect(self._on_cookies)
+        self._show_log_button = QPushButton("Показать лог", self)
+        self._show_log_button.clicked.connect(self._on_show_log)
         buttons.addWidget(self._cancel_button)
         buttons.addWidget(self._retry_button)
         buttons.addWidget(self._cancel_all_button)
         buttons.addWidget(self._retry_failed_button)
         buttons.addWidget(self._remove_done_button)
         buttons.addStretch(1)
+        buttons.addWidget(self._cookies_button)
+        buttons.addWidget(self._show_log_button)
         layout.addLayout(buttons)
 
         self._files = FilesList(self)
@@ -248,6 +267,27 @@ class JobsPanel(QWidget):
         row = self._rows.get(job_id)
         return row.destination if row is not None else ""
 
+    def rows(self) -> list[JobRow]:
+        """Строки списка в порядке показа."""
+        return [self._rows[job_id] for job_id in self._order]
+
+    def active_count(self) -> int:
+        """Сколько загрузок идёт или ждёт очереди."""
+        return sum(
+            1
+            for job_id in self._order
+            if self._job_state(job_id) in (JobState.QUEUED, JobState.RUNNING)
+        )
+
+    def running_count(self) -> int:
+        """Сколько загрузок идёт прямо сейчас."""
+        return sum(1 for job_id in self._order if self._job_state(job_id) is JobState.RUNNING)
+
+    def set_components_status(self, text: str, missing: bool) -> None:
+        """Показать состояние компонентов в главном окне."""
+        self._components_label.setText(text)
+        self._components_button.setVisible(missing)
+
     def _job_state(self, job_id: str) -> JobState | None:
         """Состояние загрузки по её идентификатору."""
         job = self._jobs.get(job_id)
@@ -265,7 +305,7 @@ class JobsPanel(QWidget):
         index = self._order.index(job_id)
         values = (
             row.url,
-            row.state_label,
+            row.state_cell_label,
             row.progress_cell_label,
             row.speed_label,
             str(len(row.files)),
@@ -281,6 +321,7 @@ class JobsPanel(QWidget):
         self._table.resizeRowsToContents()
         self._update_buttons(row)
         self._update_list_buttons()
+        self._update_error_actions()
         if self.selected_job_id() == job_id:
             self._refresh_files()
 
@@ -290,6 +331,14 @@ class JobsPanel(QWidget):
         can_retry = job.can_retry() if job is not None else False
         self._cancel_button.setEnabled(can_cancel)
         self._retry_button.setEnabled(can_retry)
+
+    def _update_error_actions(self) -> None:
+        """Действия на упавшей строке: cookies и лог."""
+        job_id = self.selected_job_id()
+        row = self._rows.get(job_id) if job_id is not None else None
+        error = row.error_text if row is not None else ""
+        self._cookies_button.setEnabled(bool(error) and is_bot_check_error(error))
+        self._show_log_button.setEnabled(row is not None and bool(row.log_lines))
 
     def _update_list_buttons(self) -> None:
         """Обновить кнопки, которые действуют на весь список."""
@@ -304,6 +353,11 @@ class JobsPanel(QWidget):
     def _refresh_empty_hint(self) -> None:
         """Показать подсказку, пока загрузок нет."""
         self._empty_hint.setVisible(not self._order)
+
+    def _on_selection_changed(self) -> None:
+        """Выбор изменился: обновить файлы и действия упавшей строки."""
+        self._refresh_files()
+        self._update_error_actions()
 
     def _refresh_files(self) -> None:
         """Показать файлы выбранной загрузки."""

@@ -1,0 +1,90 @@
+task_id: 021-ux-improvements-wave2
+oracle:
+  path: bin/check-ux-wave2.sh
+  command: bash bin/check-ux-wave2.sh
+  sha256: 1c55ed4ee474a2a1b3d4fa3361beb8e7d6baad23d8fbe6078e42282ccc100318
+  recorded_at: '2026-12-04T20:45:42+00:00'
+red_output: "==================================== ERRORS ====================================\n\
+  _________________ ERROR collecting tests/unit/test_ux_wave2.py _________________\n\
+  ImportError while importing test module '/tmp/snipnest-red2/tests/unit/test_ux_wave2.py'.\n\
+  Hint: make sure your test modules/packages have valid Python names.\nTraceback:\n\
+  tests/unit/test_ux_wave2.py:17: in <module>\n    from snipnest.settings import FileSecretStore,\
+  \ Settings, parse_splitter_sizes\nE   ImportError: cannot import name 'parse_splitter_sizes'\
+  \ from 'snipnest.settings' (/tmp/snipnest-red2/src/snipnest/settings.py)\n===========================\
+  \ short test summary info ============================\nERROR tests/unit/test_ux_wave2.py\n\
+  !!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n\
+  КРИТЕРИЙ НЕ ВЫПОЛНЕН: волна 2 улучшений работает — тесты задачи не зелёные\n\n====================================\
+  \ ERRORS ====================================\n_________________ ERROR collecting\
+  \ tests/unit/test_ux_wave2.py _________________\nImportError while importing test\
+  \ module '/tmp/snipnest-red2/tests/unit/test_ux_wave2.py'.\nHint: make sure your\
+  \ test modules/packages have valid Python names.\nTraceback:\ntests/unit/test_ux_wave2.py:17:\
+  \ in <module>\n    from snipnest.settings import FileSecretStore, Settings, parse_splitter_sizes\n\
+  E   ImportError: cannot import name 'parse_splitter_sizes' from 'snipnest.settings'\
+  \ (/tmp/snipnest-red2/src/snipnest/settings.py)\n=========================== short\
+  \ test summary info ============================\nERROR tests/unit/test_ux_wave2.py\n\
+  !!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n\
+  КРИТЕРИЙ НЕ ВЫПОЛНЕН: весь набор тестов зелёный — падают тесты вне задачи\nAll checks\
+  \ passed!\n149 files already formatted\nSuccess: no issues found in 69 source files\n\
+  знаменатель: 89\nпроверено: 89\nпропущено: 0\nдуг пройдено: 8\nкод возврата: 1"
+passability: 'Тот же оракул на ветке orch/021-ux-improvements-wave2 с реализацией
+  печатает «OK: волна 2 улучшений на месте» и возвращает 0. Проверяется: под полем
+  ссылки появляется превью с видом источника (альбом, картинка, видео) и внятным текстом
+  про нераспознанную ссылку; нижняя полоса показывает «N из M завершено, средний процент»
+  и при параллельных загрузках не скачет; текст ошибки виден в строке, а на упавшей
+  строке есть кнопка «Настроить cookies YouTube…» (только для ошибки про проверку
+  бота) и «Показать лог»; размер, положение окна, пропорции сплиттера и состояние
+  лога переживают перезапуск; о завершении загрузки приходит системное уведомление,
+  а иконка в трее знает число активных загрузок; закрытие при идущей загрузке спрашивает
+  «Загрузки ещё идут — закрыть приложение?» с кнопками «Закрыть» и «Отмена», и «Отмена»
+  оставляет приложение открытым; несуществующая папка сохранения видна в окне с действием
+  «Выбрать папку», а кнопка «Открыть папку» открывает папку; строка состояния компонентов
+  висит в главном окне и при недостающем компоненте даёт переход в мастер. Полный
+  набор тестов зелёный, ruff и mypy — без замечаний, знаменатель обязательств 89/89.
+  Тот же оракул на чистой основной ветке (реализация волны 2 убрана, тесты и сам оракул
+  на месте) даёт красный вывод выше: модулей snipnest.ui.link_preview, snipnest.ui.progress,
+  snipnest.ui.notifier и snipnest.ui.components_status ещё нет, в настройках нет состояния
+  окна, а тесты задачи падают на отсутствующих методах.'
+records:
+- id: O-ux-wave2
+  red_output: "==================================== ERRORS ====================================\n\
+    _________________ ERROR collecting tests/unit/test_ux_wave2.py _________________\n\
+    ImportError while importing test module '/tmp/snipnest-red2/tests/unit/test_ux_wave2.py'.\n\
+    Hint: make sure your test modules/packages have valid Python names.\nTraceback:\n\
+    tests/unit/test_ux_wave2.py:17: in <module>\n    from snipnest.settings import\
+    \ FileSecretStore, Settings, parse_splitter_sizes\nE   ImportError: cannot import\
+    \ name 'parse_splitter_sizes' from 'snipnest.settings' (/tmp/snipnest-red2/src/snipnest/settings.py)\n\
+    =========================== short test summary info ============================\n\
+    ERROR tests/unit/test_ux_wave2.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during\
+    \ collection !!!!!!!!!!!!!!!!!!!!\nКРИТЕРИЙ НЕ ВЫПОЛНЕН: волна 2 улучшений работает\
+    \ — тесты задачи не зелёные\n\n==================================== ERRORS ====================================\n\
+    _________________ ERROR collecting tests/unit/test_ux_wave2.py _________________\n\
+    ImportError while importing test module '/tmp/snipnest-red2/tests/unit/test_ux_wave2.py'.\n\
+    Hint: make sure your test modules/packages have valid Python names.\nTraceback:\n\
+    tests/unit/test_ux_wave2.py:17: in <module>\n    from snipnest.settings import\
+    \ FileSecretStore, Settings, parse_splitter_sizes\nE   ImportError: cannot import\
+    \ name 'parse_splitter_sizes' from 'snipnest.settings' (/tmp/snipnest-red2/src/snipnest/settings.py)\n\
+    =========================== short test summary info ============================\n\
+    ERROR tests/unit/test_ux_wave2.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during\
+    \ collection !!!!!!!!!!!!!!!!!!!!\nКРИТЕРИЙ НЕ ВЫПОЛНЕН: весь набор тестов зелёный\
+    \ — падают тесты вне задачи\nAll checks passed!\n149 files already formatted\n\
+    Success: no issues found in 69 source files\nзнаменатель: 89\nпроверено: 89\n\
+    пропущено: 0\nдуг пройдено: 8\nкод возврата: 1"
+  passability: 'Тот же оракул на ветке orch/021-ux-improvements-wave2 с реализацией
+    печатает «OK: волна 2 улучшений на месте» и возвращает 0. Проверяется: под полем
+    ссылки появляется превью с видом источника (альбом, картинка, видео) и внятным
+    текстом про нераспознанную ссылку; нижняя полоса показывает «N из M завершено,
+    средний процент» и при параллельных загрузках не скачет; текст ошибки виден в
+    строке, а на упавшей строке есть кнопка «Настроить cookies YouTube…» (только для
+    ошибки про проверку бота) и «Показать лог»; размер, положение окна, пропорции
+    сплиттера и состояние лога переживают перезапуск; о завершении загрузки приходит
+    системное уведомление, а иконка в трее знает число активных загрузок; закрытие
+    при идущей загрузке спрашивает «Загрузки ещё идут — закрыть приложение?» с кнопками
+    «Закрыть» и «Отмена», и «Отмена» оставляет приложение открытым; несуществующая
+    папка сохранения видна в окне с действием «Выбрать папку», а кнопка «Открыть папку»
+    открывает папку; строка состояния компонентов висит в главном окне и при недостающем
+    компоненте даёт переход в мастер. Полный набор тестов зелёный, ruff и mypy — без
+    замечаний, знаменатель обязательств 89/89. Тот же оракул на чистой основной ветке
+    (реализация волны 2 убрана, тесты и сам оракул на месте) даёт красный вывод выше:
+    модулей snipnest.ui.link_preview, snipnest.ui.progress, snipnest.ui.notifier и
+    snipnest.ui.components_status ещё нет, в настройках нет состояния окна, а тесты
+    задачи падают на отсутствующих методах.'

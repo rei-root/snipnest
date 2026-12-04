@@ -1,0 +1,196 @@
+entries:
+- id: SRC-7
+  phase: интервью
+  kind: api
+  title: 'Qt 6.12.0 — QSystemTrayIcon: уведомление о завершении и иконка в трее'
+  findings: 'showMessage() срабатывает только при видимой иконке трея (в коде: if
+    (d->visible) d->showMessage_sys(...)), поэтому уведомление и иконка со счётчиком
+    активных загрузок — одна и та же сущность, а не две разные. Документация предупреждает:
+    сообщение может не появиться вовсе, поэтому оно не может быть единственным носителем
+    новости — в окне остаётся строка статуса. Проверка поддержки — QSystemTrayIcon.isSystemTrayAvailable()
+    и supportsMessages().'
+  url: https://raw.githubusercontent.com/qt/qtbase/v6.12.0/src/widgets/util/qsystemtrayicon.cpp
+  version: 6.12.0
+  currency_evidence: исходник qtbase по тегу v6.12.0 — версия, что стоит в проекте
+    (PySide6 6.12.0)
+  topics:
+  - isSystemTrayAvailable
+  - supportsMessages
+  - showMessage
+  - иконка должна быть видимой, иначе сообщение не показывается
+  deprecated_apis: []
+  applies_to:
+  - package: PySide6
+    version: '6.12'
+  recorded_at: '2026-12-04T18:56:11+00:00'
+- id: SRC-8
+  phase: интервью
+  kind: api
+  title: Desktop Notifications Specification 1.31 — стандарт уведомлений рабочего
+    стола
+  findings: 'Стандарт описывает именно пассивные всплывающие уведомления, а список
+    типовых случаев прямо включает «completed file transfer» — наш случай. Стандарт
+    явно не покрывает модальные окна и прочие способы показа: значит уведомление дополняет
+    окно, а не заменяет его. Проверка поддержки на стороне Qt — QSystemTrayIcon.isSystemTrayAvailable()
+    и supportsMessages().'
+  url: https://specifications.freedesktop.org/notification-spec/latest/
+  version: '1.31'
+  currency_evidence: спецификация опубликована 18 августа 2024, версия 1.31 — актуальная
+    на 2026 год
+  topics:
+  - пассивные всплывающие уведомления
+  - завершённая передача файла
+  - модальные окна вне стандарта
+  deprecated_apis: []
+  applies_to:
+  - package: PySide6
+    version: '6.12'
+  recorded_at: '2026-12-04T18:56:11+00:00'
+- id: SRC-9
+  phase: интервью
+  kind: capabilities
+  title: Свод возможностей платформы для волны 2 и решения по ним
+  findings: 'Проверено на установленной сборке PySide6 6.12.0: SourceRegistry.describe
+    разбирает ссылку без сети и различает картинку, альбом и видео; у QSplitter есть
+    setSizes/sizes — пропорции панелей можно сохранить и вернуть; QMessageBox.question
+    даёт выбор из двух кнопок; QWidget умеет saveGeometry/restoreGeometry; наличие
+    папки проверяется обычным Path, а установленные компоненты ищутся через find_component.
+    Все девять возможностей волны 2 владелец выбрал прямо в своём списке улучшений.'
+  url: https://pypi.org/project/PySide6/
+  version: '6.12'
+  currency_evidence: 'PyPI: PySide6 6.12.1 вышел 1 декабря 2026, в проекте стоит 6.12.0;
+    обе — ветка 6.12, окно свежести в 30 дней соблюдено'
+  topics:
+  - разбор ссылки без сети
+  - пропорции панелей и геометрия окна
+  - диалог подтверждения
+  - проверка папки на диске
+  - поиск установленных компонентов
+  deprecated_apis: []
+  applies_to:
+  - package: PySide6
+    version: '6.12'
+  capabilities:
+  - id: C-16
+    name: 'Плашка превью ссылки под полем: вид источника и ожидаемое имя файла или
+      папки'
+    decision: нужно
+    rationale: источник определяется молча, а владельцу нужно видеть, что именно скачивается
+  - id: C-17
+    name: Разбор ссылки без сети через SourceRegistry.describe
+    decision: нужно
+    rationale: слой источников уже различает картинку и альбом — надо лишь показать
+      его вывод
+  - id: C-18
+    name: 'Общий прогресс по списку: сколько завершено и средний процент'
+    decision: нужно
+    rationale: полоса последней обновившейся строки при параллельных загрузках скачет
+      и ничего не значит
+  - id: C-19
+    name: Текст ошибки в строке и действия на упавшей строке
+    decision: нужно
+    rationale: ошибка живёт только в подсказке, а строка статуса перетирается следующим
+      событием
+  - id: C-20
+    name: 'Сохранение состояния окна: размер, положение, пропорции сплиттера, развёрнут
+      ли лог'
+    decision: нужно
+    rationale: приложением пользуются каждый день, а окно каждый раз открывается по-разному
+  - id: C-21
+    name: Системное уведомление о завершении и иконка в трее со счётчиком активных
+      загрузок
+    decision: нужно
+    rationale: окно может быть не в фокусе — сигнал нужен на уровне системы
+  - id: C-22
+    name: Подтверждение закрытия при активных загрузках
+    decision: нужно
+    rationale: сейчас closeEvent молча отменяет загрузки
+  - id: C-23
+    name: Проверка папки сохранения при старте и при смене
+    decision: нужно
+    rationale: удалённая папка выдаёт ошибку только в момент загрузки
+  - id: C-24
+    name: Постоянная строка состояния компонентов в главном окне
+    decision: нужно
+    rationale: нехватка yt-dlp сейчас видна только из модального окна в момент попытки
+  recorded_at: '2026-12-04T18:56:11+00:00'
+- id: SRC-10
+  phase: код
+  kind: api
+  title: 'Qt 6.12.0 — QSplitter: пропорции панелей'
+  findings: 'Пропорции панелей задаются setSizes() и читаются sizes(); у скрытого
+    виджета размера нет, поэтому разметка пересчитывает их по-своему. Значит сохранённые
+    пропорции применяются в showEvent — когда окно уже показано и сплиттер получил
+    настоящий размер. Проверено на установленной сборке: QSplitter.setSizes([700,
+    200]) у показанного сплиттера даёт те же пропорции, каким был задан.'
+  url: https://raw.githubusercontent.com/qt/qtbase/v6.12.0/src/widgets/widgets/qsplitter.cpp
+  version: 6.12.0
+  currency_evidence: исходник qtbase по тегу v6.12.0 — версия, что стоит в проекте
+    (PySide6 6.12.0)
+  topics:
+  - QSplitter.setSizes
+  - QSplitter.sizes
+  - пропорции применяются у показанного виджета
+  deprecated_apis: []
+  applies_to:
+  - package: PySide6
+    version: '6.12'
+  recorded_at: '2026-12-04T20:35:46+00:00'
+- id: SRC-11
+  phase: код
+  kind: api
+  title: 'Qt 6.12.0 — QMessageBox: диалог подтверждения с двумя кнопками'
+  findings: 'Стандартные кнопки QMessageBox подписаны по-английски («OK», «Cancel»),
+    а владельцу нужны «Закрыть» и «Отмена»: значит кнопки добавляются вручную через
+    addButton с ролями AcceptRole и RejectRole, а выбранная кнопка читается через
+    clickedButton(). Такой диалог модален: пока он открыт, окно не закрывается — поэтому
+    ответ владельца читается сразу после exec(). Проверено на установленной сборке.'
+  url: https://raw.githubusercontent.com/qt/qtbase/v6.12.0/src/widgets/widgets/qmessagebox.cpp
+  version: 6.12.0
+  currency_evidence: исходник qtbase по тегу v6.12.0; QMessageBox живёт в QtWidgets,
+    в PySide6 — PySide6.QtWidgets.QMessageBox
+  topics:
+  - addButton с ролью AcceptRole и RejectRole
+  - clickedButton
+  - модальность диалога
+  deprecated_apis: []
+  applies_to:
+  - package: PySide6
+    version: '6.12'
+  recorded_at: '2026-12-04T20:35:46+00:00'
+- id: SRC-12
+  phase: код
+  kind: capabilities
+  title: Свод возможностей платформы, взятых в кодовой фазе волны 2
+  findings: 'Проверено на установленной сборке PySide6 6.12.0: QSystemTrayIcon даёт
+    иконку в трее, подсказку и сообщение (showMessage) — без новых зависимостей; наличие
+    папки проверяется обычным Path; установленные компоненты ищутся через find_component;
+    вид ссылки разбирается без сети через SourceRegistry.describe. Все средства волны
+    2 — из Qt и стандартной библиотеки.'
+  url: https://pypi.org/project/PySide6/
+  version: '6.12'
+  currency_evidence: 'PyPI: PySide6 6.12.1 вышел 1 декабря 2026, в проекте стоит 6.12.0;
+    обе — ветка 6.12, окно свежести в 30 дней соблюдено'
+  topics:
+  - иконка в трее и системное уведомление
+  - проверка папки на диске
+  - поиск установленных компонентов
+  - разбор ссылки без сети
+  deprecated_apis: []
+  applies_to:
+  - package: PySide6
+    version: '6.12'
+  capabilities:
+  - id: C-25
+    name: Иконка в трее с подсказкой и системное сообщение средствами QSystemTrayIcon
+    decision: нужно
+    rationale: сигнал о завершении нужен, когда окно не в фокусе
+  - id: C-26
+    name: Проверка папки сохранения на диске средствами pathlib
+    decision: нужно
+    rationale: удалённая папка иначе выдаст ошибку только в момент загрузки
+  - id: C-27
+    name: Строка состояния компонентов из find_component
+    decision: нужно
+    rationale: нехватка бинарника должна быть видна до начала загрузки
+  recorded_at: '2026-12-04T20:35:46+00:00'
