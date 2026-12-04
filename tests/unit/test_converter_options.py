@@ -11,11 +11,13 @@
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import QComboBox, QLabel, QSlider, QSpinBox
+from PySide6.QtGui import QPalette
+from PySide6.QtWidgets import QComboBox, QGroupBox, QLabel, QLineEdit, QSlider, QSpinBox
 
 from snipnest.convert.plan import unsupported_reason
 from snipnest.convert.targets import MediaKind
 from snipnest.ui.converter_options import ConverterOptionsWidget
+from snipnest.ui.theme import ACCENT, stylesheet
 
 
 def test_у_каждого_вида_файла_свой_формат(qtbot) -> None:
@@ -81,3 +83,52 @@ def test_списки_форматов_в_интерфейсе_полны(qtbot)
     combos = list(options.findChildren(QComboBox))
 
     assert combos
+
+
+def test_разделы_показываются_только_для_добавленного_вида(qtbot) -> None:
+    """R3: добавлено фото — видны только разделы фото, остальные скрыты."""
+    options = ConverterOptionsWidget()
+    qtbot.addWidget(options)
+
+    options.show_kinds({MediaKind.IMAGE})
+
+    assert options.shown_kinds() == {MediaKind.IMAGE}
+    assert options.photo_section_visible()
+    assert not options.audio_section_visible()
+    assert not options.video_section_visible()
+
+
+def test_видео_показывает_свои_и_звуковые_разделы(qtbot) -> None:
+    """R3: у видео есть и видеораздел, и звуковые настройки его дорожки."""
+    options = ConverterOptionsWidget()
+    qtbot.addWidget(options)
+
+    options.show_kinds({MediaKind.VIDEO})
+
+    assert options.shown_kinds() == {MediaKind.VIDEO}
+    assert options.video_section_visible()
+    assert options.audio_section_visible()
+    assert not options.photo_section_visible()
+
+
+def test_поля_метаданных_не_превращаются_в_линии(qtbot) -> None:
+    """R3: поля метаданных не сжимаются до тонких линий."""
+    options = ConverterOptionsWidget()
+    qtbot.addWidget(options)
+
+    fields = [
+        field for field in options.findChildren(QLineEdit) if isinstance(field.parent(), QGroupBox)
+    ]
+
+    assert fields
+    thin = [field for field in fields if field.minimumHeight() < 24]
+    assert thin == []
+
+
+def test_ползунки_красятся_акцентом_темы() -> None:
+    """R3: ползунки конвертера — того же цвета, что и остальной интерфейс."""
+    sheet = stylesheet(QPalette())
+
+    assert "QSlider::handle" in sheet
+    start = sheet.index("QSlider::handle")
+    assert ACCENT in sheet[start : start + 300]

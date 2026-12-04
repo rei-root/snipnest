@@ -21,6 +21,7 @@ from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
 from PySide6.QtGui import QDropEvent
 from PySide6.QtWidgets import QTabWidget
 
+from snipnest.convert.runner import ConversionEvent, ConversionEventKind
 from snipnest.convert.targets import MediaKind
 from snipnest.settings import FileSecretStore, Settings
 from snipnest.ui.window import MainWindow
@@ -179,3 +180,37 @@ def test_из_фото_не_получается_звук(qtbot, window: MainWin
     result = window.converter.result_paths()[0]
     assert result.suffix in {".jpg", ".png", ".webp"}
     assert not list(tmp_path.glob("*.mp3"))
+
+
+def test_окно_ужимается_по_высоте(window: MainWindow, tmp_path: Path) -> None:
+    """R3: окно можно ужать по высоте — блок параметров листается."""
+    photo = _photo(tmp_path / "photo.png")
+    window.converter.add_paths([photo])
+
+    assert window.minimumSizeHint().height() <= 700
+
+
+def test_до_добавления_файлов_параметры_скрыты(
+    window: MainWindow,
+    tmp_path: Path,
+) -> None:
+    """R3: пока файлов нет, блок параметров не показывается."""
+    assert not window.converter.parameters_shown()
+
+    photo = _photo(tmp_path / "photo.png")
+    window.converter.add_paths([photo])
+
+    assert window.converter.parameters_shown()
+
+
+def test_в_строке_виден_процент_и_полоса_ползёт(window: MainWindow, tmp_path: Path) -> None:
+    """R3: прогресс виден в строке и на полосе — в реальном времени."""
+    photo = _photo(tmp_path / "photo.png")
+    window.converter.add_paths([photo])
+
+    window.converter.apply_event(
+        ConversionEvent(ConversionEventKind.PROGRESS, "conv-1", percent=42.0),
+    )
+
+    assert "42" in window.converter.row_status(0)
+    assert window.converter.progress_value() == 42

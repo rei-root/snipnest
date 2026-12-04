@@ -3,29 +3,29 @@
 Формат выбирается для каждого вида файла: у фото свой список, у звука свой,
 у видео свой. Как и при загрузке, выбор помнится отдельно для каждого вида.
 
+Параметры разложены по разделам, и показываются только разделы тех видов
+файлов, что лежат в списке: лишнее видеть не надо, в этом весь смысл.
+
 Подписи объясняют, что значит число: человек со стороны должен понимать,
 что выбирает.
 """
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDoubleSpinBox,
-    QFileDialog,
     QFormLayout,
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QPushButton,
     QSlider,
     QSpinBox,
+    QVBoxLayout,
     QWidget,
 )
 
@@ -52,6 +52,9 @@ AUDIO_FROM_VIDEO = "audio-from-video"
 FRAME_FROM_VIDEO = "frame-from-video"
 
 _SAMPLE_RATES = (0, 22050, 32000, 44100, 48000)
+
+#: Минимальная высота поля ввода: ниже этого строка превращается в линию.
+FIELD_MIN_HEIGHT = 28
 
 
 class _QualityRow(QWidget):
@@ -87,15 +90,18 @@ class _QualityRow(QWidget):
         self._spin.setValue(value)
 
 
-class ConverterOptionsWidget(QGroupBox):
-    """Выбор формата, качества, разрешения, звука и метаданных."""
+class ConverterOptionsWidget(QWidget):
+    """Параметры конвертации: разделы по видам файлов."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__("Параметры конвертации", parent)
+        super().__init__(parent)
         self._media_fields: dict[str, QLineEdit] = {}
         self._photo_fields: dict[str, QLineEdit] = {}
+        self._shown_kinds: set[MediaKind] = set()
 
-        grid = QGridLayout(self)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(8)
 
         self._photo_target = self._make_target_combo(IMAGE_TARGETS)
         self._audio_target = self._make_target_combo(AUDIO_TARGETS)
@@ -103,44 +109,20 @@ class ConverterOptionsWidget(QGroupBox):
         self._video_target.addItem("Только звук из видео", AUDIO_FROM_VIDEO)
         self._video_target.addItem("Кадр из видео (картинка)", FRAME_FROM_VIDEO)
 
-        grid.addWidget(QLabel("Фото:"), 0, 0)
-        grid.addWidget(self._photo_target, 0, 1)
-        grid.addWidget(QLabel("Звук:"), 1, 0)
-        grid.addWidget(self._audio_target, 1, 1)
-        grid.addWidget(QLabel("Видео:"), 2, 0)
-        grid.addWidget(self._video_target, 2, 1)
-
         self._quality = _QualityRow(1, 100, 90, self)
-        grid.addWidget(QLabel("Качество сжатия (фото):"), 3, 0)
-        grid.addWidget(self._quality, 3, 1)
-
         self._crf = _QualityRow(0, 51, 23, self)
-        grid.addWidget(QLabel("Качество видео (CRF, меньше — лучше):"), 4, 0)
-        grid.addWidget(self._crf, 4, 1)
-
         self._bitrate = QSpinBox(self)
         self._bitrate.setRange(32, 320)
         self._bitrate.setSuffix(" кбит/с")
         self._bitrate.setValue(192)
-        grid.addWidget(QLabel("Битрейт звука:"), 5, 0)
-        grid.addWidget(self._bitrate, 5, 1)
-
         self._sample_rate = QComboBox(self)
         for rate in _SAMPLE_RATES:
             self._sample_rate.addItem("не менять" if rate == 0 else f"{rate} Гц", rate)
-        grid.addWidget(QLabel("Частота дискретизации:"), 6, 0)
-        grid.addWidget(self._sample_rate, 6, 1)
-
         self._volume = QDoubleSpinBox(self)
         self._volume.setRange(-12.0, 12.0)
         self._volume.setSuffix(" дБ")
         self._volume.setSingleStep(1.0)
-        grid.addWidget(QLabel("Громкость:"), 7, 0)
-        grid.addWidget(self._volume, 7, 1)
-
         self._normalize = QCheckBox("Нормализовать громкость (loudnorm)", self)
-        grid.addWidget(self._normalize, 8, 1)
-
         self._scale = QComboBox(self)
         self._scale.addItem("Не менять", "asis")
         self._scale.addItem("Увеличить в 2 раза", "factor")
@@ -149,38 +131,27 @@ class ConverterOptionsWidget(QGroupBox):
         self._scale_width = QSpinBox(self)
         self._scale_width.setRange(16, 16384)
         self._scale_width.setValue(1920)
-        scale_box = QWidget(self)
-        scale_layout = QHBoxLayout(scale_box)
-        scale_layout.setContentsMargins(0, 0, 0, 0)
-        scale_layout.addWidget(self._scale, 1)
-        scale_layout.addWidget(self._scale_width)
-        grid.addWidget(QLabel("Разрешение:"), 9, 0)
-        grid.addWidget(scale_box, 9, 1)
 
-        self._scale_hint = QLabel(
-            "Увеличение растягивает файл: новых деталей оно не добавляет.",
-            self,
-        )
-        self._scale_hint.setWordWrap(True)
-        grid.addWidget(self._scale_hint, 10, 1)
+        self._photo_section = self._build_photo_section()
+        self._audio_section = self._build_audio_section()
+        self._video_section = self._build_video_section()
+        self._scale_section = self._build_scale_section()
+        self._media_metadata = self._build_media_metadata()
+        self._photo_metadata = self._build_photo_metadata()
 
-        grid.addWidget(self._build_media_metadata(), 11, 0, 1, 2)
-        grid.addWidget(self._build_photo_metadata(), 12, 0, 1, 2)
+        for box in (
+            self._photo_section,
+            self._video_section,
+            self._audio_section,
+            self._scale_section,
+            self._media_metadata,
+            self._photo_metadata,
+        ):
+            layout.addWidget(box)
+        layout.addStretch(1)
 
-        self._output_dir = QLineEdit(self)
-        self._output_dir.setPlaceholderText("рядом с оригиналом")
-        choose_button = QPushButton("Выбрать папку…", self)
-        choose_button.clicked.connect(self._choose_output_dir)
-        output_box = QWidget(self)
-        output_layout = QHBoxLayout(output_box)
-        output_layout.setContentsMargins(0, 0, 0, 0)
-        output_layout.addWidget(self._output_dir, 1)
-        output_layout.addWidget(choose_button)
-        grid.addWidget(QLabel("Папка результата:"), 13, 0)
-        grid.addWidget(output_box, 13, 1)
-
-        self._scale.currentIndexChanged.connect(self._on_target_changed)
-        self._on_target_changed()
+        self._scale.currentIndexChanged.connect(self._on_scale_changed)
+        self.show_kinds(set())
 
     # -- построение ---------------------------------------------------------
 
@@ -191,12 +162,61 @@ class ConverterOptionsWidget(QGroupBox):
             combo.addItem(target.title, target.id)
         return combo
 
+    def _build_photo_section(self) -> QGroupBox:
+        """Раздел «Фото»: формат и качество сжатия."""
+        box = QGroupBox("Фото", self)
+        grid = QGridLayout(box)
+        grid.addWidget(QLabel("Формат:", box), 0, 0)
+        grid.addWidget(self._photo_target, 0, 1)
+        grid.addWidget(QLabel("Качество сжатия (1–100):", box), 1, 0)
+        grid.addWidget(self._quality, 1, 1)
+        return box
+
+    def _build_audio_section(self) -> QGroupBox:
+        """Раздел «Звук»: формат, битрейт, частота, громкость."""
+        box = QGroupBox("Звук", self)
+        grid = QGridLayout(box)
+        grid.addWidget(QLabel("Формат:", box), 0, 0)
+        grid.addWidget(self._audio_target, 0, 1)
+        grid.addWidget(QLabel("Битрейт:", box), 1, 0)
+        grid.addWidget(self._bitrate, 1, 1)
+        grid.addWidget(QLabel("Частота дискретизации:", box), 2, 0)
+        grid.addWidget(self._sample_rate, 2, 1)
+        grid.addWidget(QLabel("Громкость:", box), 3, 0)
+        grid.addWidget(self._volume, 3, 1)
+        grid.addWidget(self._normalize, 4, 1)
+        return box
+
+    def _build_video_section(self) -> QGroupBox:
+        """Раздел «Видео»: формат и качество видео."""
+        box = QGroupBox("Видео", self)
+        grid = QGridLayout(box)
+        grid.addWidget(QLabel("Формат:", box), 0, 0)
+        grid.addWidget(self._video_target, 0, 1)
+        grid.addWidget(QLabel("Качество (CRF, меньше — лучше):", box), 1, 0)
+        grid.addWidget(self._crf, 1, 1)
+        return box
+
+    def _build_scale_section(self) -> QGroupBox:
+        """Раздел «Разрешение»: оставить, увеличить или задать по ширине."""
+        box = QGroupBox("Разрешение", self)
+        layout = QVBoxLayout(box)
+        row = QHBoxLayout()
+        row.addWidget(self._scale, 1)
+        row.addWidget(self._scale_width)
+        layout.addLayout(row)
+        hint = QLabel("Увеличение растягивает файл: новых деталей оно не добавляет.", box)
+        hint.setWordWrap(True)
+        layout.addWidget(hint)
+        return box
+
     def _build_media_metadata(self) -> QGroupBox:
         """Поля метаданных для звука и видео."""
         box = QGroupBox("Метаданные звука и видео", self)
         form = QFormLayout(box)
         for key, title in MEDIA_METADATA_FIELDS:
             field = QLineEdit(box)
+            field.setMinimumHeight(FIELD_MIN_HEIGHT)
             self._media_fields[key] = field
             form.addRow(title + ":", field)
         return box
@@ -207,11 +227,42 @@ class ConverterOptionsWidget(QGroupBox):
         form = QFormLayout(box)
         for key, title in PHOTO_METADATA_FIELDS:
             field = QLineEdit(box)
+            field.setMinimumHeight(FIELD_MIN_HEIGHT)
             self._photo_fields[key] = field
             form.addRow(title + ":", field)
         return box
 
     # -- состояние -----------------------------------------------------------
+
+    def show_kinds(self, kinds: set[MediaKind]) -> None:
+        """Показать разделы только для этих видов файлов.
+
+        Звуковые настройки нужны и видео: у ролика тоже есть дорожка звука.
+        """
+        self._shown_kinds = set(kinds)
+        has_audio = bool(kinds & {MediaKind.AUDIO, MediaKind.VIDEO})
+        self._photo_section.setVisible(MediaKind.IMAGE in kinds)
+        self._audio_section.setVisible(has_audio)
+        self._video_section.setVisible(MediaKind.VIDEO in kinds)
+        self._scale_section.setVisible(bool(kinds & {MediaKind.IMAGE, MediaKind.VIDEO}))
+        self._media_metadata.setVisible(has_audio)
+        self._photo_metadata.setVisible(MediaKind.IMAGE in kinds)
+
+    def shown_kinds(self) -> set[MediaKind]:
+        """Виды файлов, для которых показаны разделы."""
+        return set(self._shown_kinds)
+
+    def photo_section_visible(self) -> bool:
+        """Показан ли раздел «Фото»."""
+        return not self._photo_section.isHidden()
+
+    def audio_section_visible(self) -> bool:
+        """Показан ли раздел «Звук»."""
+        return not self._audio_section.isHidden()
+
+    def video_section_visible(self) -> bool:
+        """Показан ли раздел «Видео»."""
+        return not self._video_section.isHidden()
 
     def target_for(self, kind: MediaKind) -> TargetFormat:
         """Целевой формат для файлов этого вида.
@@ -266,7 +317,6 @@ class ConverterOptionsWidget(QGroupBox):
             metadata = {key: field.text() for key, field in self._photo_fields.items()}
         else:
             metadata = {key: field.text() for key, field in self._media_fields.items()}
-        output = self._output_dir.text().strip()
         return ConversionOptions(
             quality=self._quality.value(),
             crf=self._crf.value(),
@@ -276,7 +326,6 @@ class ConverterOptionsWidget(QGroupBox):
             normalize_loudness=self._normalize.isChecked(),
             scale=self._scale_spec(),
             metadata=metadata,
-            output_dir=Path(output) if output else None,
         )
 
     def _scale_spec(self) -> ScaleSpec:
@@ -303,11 +352,10 @@ class ConverterOptionsWidget(QGroupBox):
             _scale_index(settings.converter_scale_mode, settings.converter_scale_factor),
         )
         self._scale_width.setValue(settings.converter_scale_width)
-        self._output_dir.setText(settings.converter_output_dir)
-        self._on_target_changed()
+        self._on_scale_changed()
 
     def save_to_settings(self, settings: Settings) -> None:
-        """Запомнить настройки: форматы, качество, папку результата."""
+        """Запомнить настройки: форматы и качество."""
         settings.converter_image_target = str(self._photo_target.currentData())
         settings.converter_audio_target = str(self._audio_target.currentData())
         settings.converter_video_target = str(self._video_target.currentData())
@@ -317,7 +365,6 @@ class ConverterOptionsWidget(QGroupBox):
         settings.converter_scale_mode = str(self._scale.currentData())
         settings.converter_scale_factor = self._scale_spec().factor
         settings.converter_scale_width = self._scale_width.value()
-        settings.converter_output_dir = self._output_dir.text().strip()
 
     # -- вспомогательное -----------------------------------------------------
 
@@ -334,14 +381,8 @@ class ConverterOptionsWidget(QGroupBox):
         if index >= 0:
             combo.setCurrentIndex(index)
 
-    def _choose_output_dir(self) -> None:
-        """Выбрать папку для результата."""
-        chosen = QFileDialog.getExistingDirectory(self, "Папка для результата")
-        if chosen:
-            self._output_dir.setText(chosen)
-
-    def _on_target_changed(self) -> None:
-        """Обновить поля, которые зависят от выбора."""
+    def _on_scale_changed(self) -> None:
+        """Обновить поля, которые зависят от выбора разрешения."""
         self._scale_width.setEnabled(str(self._scale.currentData()) == "width")
 
 

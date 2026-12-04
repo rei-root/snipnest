@@ -248,6 +248,38 @@ QProgressBar::chunk {{
     background-color: {ACCENT};
     border-radius: 5px;
 }}
+QSlider::groove:horizontal {{
+    height: 4px;
+    background: {mid};
+    border-radius: 2px;
+}}
+QSlider::sub-page:horizontal {{
+    background: {ACCENT};
+    border-radius: 2px;
+}}
+QSlider::handle:horizontal {{
+    background: {ACCENT};
+    border: 1px solid {ACCENT};
+    width: 14px;
+    margin: -6px 0;
+    border-radius: 7px;
+}}
+QSlider::groove:vertical {{
+    width: 4px;
+    background: {mid};
+    border-radius: 2px;
+}}
+QSlider::sub-page:vertical {{
+    background: {ACCENT};
+    border-radius: 2px;
+}}
+QSlider::handle:vertical {{
+    background: {ACCENT};
+    border: 1px solid {ACCENT};
+    height: 14px;
+    margin: 0 -6px;
+    border-radius: 7px;
+}}
 QGroupBox {{
     border: 1px solid {mid};
     border-radius: 8px;

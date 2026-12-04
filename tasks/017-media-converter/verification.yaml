@@ -1,5 +1,5 @@
 task_id: 017-media-converter
-ts: '2026-12-04T09:04:30+00:00'
+ts: '2026-12-04T10:31:54+00:00'
 layer1:
   status: pass
   items:
@@ -26,6 +26,9 @@ layer3:
   - T-test_фото_переводится_и_результат_рядом
   - T-test_фото_и_видео_переводятся_в_свои_форматы
   - T-test_из_фото_не_получается_звук
+  - T-test_окно_ужимается_по_высоте
+  - T-test_до_добавления_файлов_параметры_скрыты
+  - T-test_в_строке_виден_процент_и_полоса_ползёт
 pytest_result:
   exit_code: 0
   argv:
@@ -99,7 +102,21 @@ pytest_result:
   - tests/e2e/test_converter_scenario.py::test_фото_переводится_и_результат_рядом
   - tests/e2e/test_converter_scenario.py::test_фото_и_видео_переводятся_в_свои_форматы
   - tests/e2e/test_converter_scenario.py::test_из_фото_не_получается_звук
-  stdout_tail: '..............................................................           [100%]
+  - tests/unit/test_converter_progress.py::test_длительность_читается_из_строки_ffmpeg
+  - tests/unit/test_converter_progress.py::test_общий_процент_считается_по_пачке
+  - tests/unit/test_converter_progress.py::test_общий_процент_пустой_пачки_нулевой
+  - tests/unit/test_converter_progress.py::test_в_строке_пишется_процент
+  - tests/unit/test_converter_options.py::test_разделы_показываются_только_для_добавленного_вида
+  - tests/unit/test_converter_options.py::test_видео_показывает_свои_и_звуковые_разделы
+  - tests/unit/test_converter_options.py::test_поля_метаданных_не_превращаются_в_линии
+  - tests/unit/test_converter_options.py::test_ползунки_красятся_акцентом_темы
+  - tests/e2e/test_converter_scenario.py::test_окно_ужимается_по_высоте
+  - tests/e2e/test_converter_scenario.py::test_до_добавления_файлов_параметры_скрыты
+  - tests/e2e/test_converter_scenario.py::test_в_строке_виден_процент_и_полоса_ползёт
+  stdout_tail: '........................................................................
+    [ 98%]
+
+    .                                                                        [100%]
 
     '
 combined: accepted

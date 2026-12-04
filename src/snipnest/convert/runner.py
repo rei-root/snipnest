@@ -12,7 +12,7 @@ import enum
 import re
 import subprocess
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 from ..binaries import build_child_env
 from .command import build_ffmpeg_args
@@ -25,10 +25,14 @@ __all__ = [
     "ConversionEventKind",
     "ConversionOutcome",
     "ConversionRunner",
+    "overall_percent",
+    "parse_duration_line",
     "parse_progress_line",
+    "progress_label",
 ]
 
 _TIME_RE = re.compile(r"time=(\d+):(\d+):(\d+(?:[.,]\d+)?)")
+_DURATION_RE = re.compile(r"Duration:\s*(\d+):(\d+):(\d+(?:[.,]\d+)?)")
 
 #: Строки ffmpeg об ошибке: по ним понятно, что конвертация не удалась.
 _ERROR_MARKERS = ("error", "invalid", "no such file", "unknown", "unsupported")
@@ -77,6 +81,35 @@ def parse_progress_line(line: str) -> float | None:
         return None
     hours, minutes, seconds = match.groups()
     return int(hours) * 3600 + int(minutes) * 60 + float(seconds.replace(",", "."))
+
+
+def parse_duration_line(line: str) -> float | None:
+    """Длительность файла — из строки ffmpeg «Duration: 00:01:30.00».
+
+    Нужна как запасной вариант: если ffprobe недоступен, длительность
+    узнаётся из вывода самого ffmpeg, и проценты прогресса считаются.
+    """
+    match = _DURATION_RE.search(line)
+    if match is None:
+        return None
+    hours, minutes, seconds = match.groups()
+    return int(hours) * 3600 + int(minutes) * 60 + float(seconds.replace(",", "."))
+
+
+def overall_percent(percents: Sequence[float]) -> int:
+    """Общий прогресс пачки: средний процент по всем файлам.
+
+    Среднее, а не число готовых файлов: полоса должна двигаться сразу, пока
+    идёт первый файл, и показывать общий объём работы.
+    """
+    if not percents:
+        return 0
+    return int(sum(percents) / len(percents))
+
+
+def progress_label(percent: float) -> str:
+    """Подпись прогресса в строке списка: «идёт 42%»."""
+    return f"идёт {int(percent)}%"
 
 
 class ConversionRunner:
@@ -158,6 +191,7 @@ class ConversionRunner:
             self._process = process
 
         errors: list[str] = []
+        duration = plan.duration
         if process.stderr is not None:
             for line in process.stderr:
                 text = line.strip()
@@ -166,9 +200,15 @@ class ConversionRunner:
                 self._emit(ConversionEvent(ConversionEventKind.LOG, job_id, text=text))
                 if _is_error_line(text):
                     errors.append(text)
+                if duration <= 0:
+                    # Длительность узнаём из вывода ffmpeg: без неё проценты
+                    # прогресса считать не от чего.
+                    found = parse_duration_line(text)
+                    if found is not None:
+                        duration = found
                 seconds = parse_progress_line(text)
                 if seconds is not None:
-                    self._emit_progress(job_id, seconds, plan.duration)
+                    self._emit_progress(job_id, seconds, duration)
         returncode = process.wait()
         with self._lock:
             self._process = None

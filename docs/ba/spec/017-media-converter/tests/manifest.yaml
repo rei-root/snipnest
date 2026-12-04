@@ -371,3 +371,69 @@ tests:
   - R6
   file: tests/e2e/test_converter_scenario.py
   fn: test_из_фото_не_получается_звук
+- id: T-test_длительность_читается_из_строки_ffmpeg
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_progress.py
+  fn: test_длительность_читается_из_строки_ffmpeg
+- id: T-test_общий_процент_считается_по_пачке
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_progress.py
+  fn: test_общий_процент_считается_по_пачке
+- id: T-test_общий_процент_пустой_пачки_нулевой
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_progress.py
+  fn: test_общий_процент_пустой_пачки_нулевой
+- id: T-test_в_строке_пишется_процент
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_progress.py
+  fn: test_в_строке_пишется_процент
+- id: T-test_разделы_показываются_только_для_добавленного_вида
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_options.py
+  fn: test_разделы_показываются_только_для_добавленного_вида
+- id: T-test_видео_показывает_свои_и_звуковые_разделы
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_options.py
+  fn: test_видео_показывает_свои_и_звуковые_разделы
+- id: T-test_поля_метаданных_не_превращаются_в_линии
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_options.py
+  fn: test_поля_метаданных_не_превращаются_в_линии
+- id: T-test_ползунки_красятся_акцентом_темы
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_options.py
+  fn: test_ползунки_красятся_акцентом_темы
+- id: T-test_окно_ужимается_по_высоте
+  layer: e2e
+  covers:
+  - R3
+  file: tests/e2e/test_converter_scenario.py
+  fn: test_окно_ужимается_по_высоте
+- id: T-test_до_добавления_файлов_параметры_скрыты
+  layer: e2e
+  covers:
+  - R3
+  file: tests/e2e/test_converter_scenario.py
+  fn: test_до_добавления_файлов_параметры_скрыты
+- id: T-test_в_строке_виден_процент_и_полоса_ползёт
+  layer: e2e
+  covers:
+  - R3
+  file: tests/e2e/test_converter_scenario.py
+  fn: test_в_строке_виден_процент_и_полоса_ползёт

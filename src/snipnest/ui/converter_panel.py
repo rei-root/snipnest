@@ -11,16 +11,19 @@ import threading
 from collections.abc import Iterable
 from pathlib import Path
 
-from PySide6.QtCore import QRunnable, QThreadPool
+from PySide6.QtCore import QRunnable, Qt, QThreadPool
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QFileDialog,
+    QFrame,
     QHBoxLayout,
     QHeaderView,
     QLabel,
+    QLineEdit,
     QMessageBox,
     QProgressBar,
     QPushButton,
+    QScrollArea,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -36,7 +39,13 @@ from ..convert.plan import (
     uses_ffmpeg,
 )
 from ..convert.probe import MediaInfo, probe_media
-from ..convert.runner import ConversionEvent, ConversionEventKind, ConversionRunner
+from ..convert.runner import (
+    ConversionEvent,
+    ConversionEventKind,
+    ConversionRunner,
+    overall_percent,
+    progress_label,
+)
 from ..convert.targets import MediaKind, detect_kind
 from ..settings import Settings
 from .converter_bridge import ConversionBridge
@@ -180,6 +189,7 @@ class ConverterPanel(QWidget):
         self._table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self._table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self._table.verticalHeader().setVisible(False)
+        self._table.setMinimumHeight(140)
         header = self._table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         for index in range(1, len(_COLUMNS)):
@@ -188,7 +198,26 @@ class ConverterPanel(QWidget):
 
         self._options = ConverterOptionsWidget(self)
         self._options.load_from_settings(settings)
-        layout.addWidget(self._options)
+        self._options_scroll = QScrollArea(self)
+        self._options_scroll.setWidgetResizable(True)
+        self._options_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self._options_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._options_scroll.setWidget(self._options)
+        layout.addWidget(self._options_scroll, 1)
+
+        self._hint = QLabel("Добавьте файлы — появятся настройки под их тип.", self)
+        self._hint.setWordWrap(True)
+        layout.addWidget(self._hint)
+
+        folder_row = QHBoxLayout()
+        folder_row.addWidget(QLabel("Папка результата:", self))
+        self._output_dir = QLineEdit(self)
+        self._output_dir.setPlaceholderText("рядом с оригиналом")
+        folder_row.addWidget(self._output_dir, 1)
+        choose_button = QPushButton("Выбрать папку…", self)
+        choose_button.clicked.connect(self._choose_output_dir)
+        folder_row.addWidget(choose_button)
+        layout.addLayout(folder_row)
 
         progress_row = QHBoxLayout()
         self._progress = QProgressBar(self)
@@ -201,6 +230,8 @@ class ConverterPanel(QWidget):
         layout.addLayout(progress_row)
 
         self._bridge.events_ready.connect(self._drain_events)
+        self._output_dir.setText(settings.converter_output_dir)
+        self._update_sections()
 
     # -- публичный доступ ----------------------------------------------------
 
@@ -208,6 +239,17 @@ class ConverterPanel(QWidget):
     def options(self) -> ConverterOptionsWidget:
         """Панель параметров."""
         return self._options
+
+    def parameters_shown(self) -> bool:
+        """Показан ли блок параметров.
+
+        Пока файлов нет, блока нет: менять нечего, показывать нечего.
+        """
+        return not self._options_scroll.isHidden()
+
+    def progress_value(self) -> int:
+        """Текущий общий прогресс в процентах."""
+        return self._progress.value()
 
     def row_count(self) -> int:
         """Сколько файлов в списке."""
@@ -248,6 +290,7 @@ class ConverterPanel(QWidget):
             added += 1
         if added:
             self._render_all()
+            self._update_sections()
             self._probe_new_rows()
         return added
 
@@ -266,6 +309,7 @@ class ConverterPanel(QWidget):
                 del self._rows[index]
                 self._table.removeRow(index)
         self._render_all()
+        self._update_sections()
 
     def clear(self) -> None:
         """Очистить список."""
@@ -275,6 +319,7 @@ class ConverterPanel(QWidget):
         self._planned = 0
         self._progress.setValue(0)
         self._status.setText("Готов к работе")
+        self._update_sections()
 
     # -- запуск ---------------------------------------------------------------
 
@@ -290,7 +335,10 @@ class ConverterPanel(QWidget):
         for index, row in enumerate(self._rows):
             job_id = self._job_id(index)
             target = self._options.target_for(row.kind)
-            row_options = self._options.options(row.kind)
+            row_options = dataclasses.replace(
+                self._options.options(row.kind),
+                output_dir=self._output_dir_path(),
+            )
             if not conversion_supported(row.kind, target.kind):
                 row.status = unsupported_reason(row.kind, target.kind)
                 row.percent = 0.0
@@ -333,6 +381,7 @@ class ConverterPanel(QWidget):
         else:
             self._status.setText(f"В работе: {planned}")
         self._options.save_to_settings(self._settings)
+        self._settings.converter_output_dir = self._output_dir.text().strip()
         self._settings.save()
 
     def cancel(self) -> None:
@@ -353,9 +402,9 @@ class ConverterPanel(QWidget):
     def _drain_events(self) -> None:
         """Перенести накопленные события в GUI-поток и применить их."""
         for event in self._bridge.take_pending():
-            self._apply_event(event)
+            self.apply_event(event)
 
-    def _apply_event(self, event: ConversionEvent) -> None:
+    def apply_event(self, event: ConversionEvent) -> None:
         """Применить событие к строке списка."""
         index = self._ids.get(event.job_id)
         if index is None or index >= len(self._rows):
@@ -364,9 +413,9 @@ class ConverterPanel(QWidget):
         if event.kind is ConversionEventKind.PROBED and event.info is not None:
             row.info = event.info
         elif event.kind is ConversionEventKind.PROGRESS:
-            row.status = "идёт"
             if event.percent is not None:
                 row.percent = event.percent
+            row.status = progress_label(row.percent)
         elif event.kind is ConversionEventKind.DONE:
             row.status = "готово"
             row.percent = 100.0
@@ -381,12 +430,17 @@ class ConverterPanel(QWidget):
         self._update_progress()
 
     def _update_progress(self) -> None:
-        """Общий прогресс: сколько файлов готово."""
-        if self._planned <= 0:
+        """Полоса показывает средний процент по файлам пачки.
+
+        Среднее, а не число готовых: полоса должна двигаться сразу, пока
+        идёт первый файл.
+        """
+        if not self._rows:
+            self._progress.setValue(0)
             return
-        percent = int(self._finished / self._planned * 100)
-        self._progress.setValue(percent)
-        self._status.setText(f"Готово {self._finished} из {self._planned}")
+        self._progress.setValue(overall_percent([row.percent for row in self._rows]))
+        if self._planned:
+            self._status.setText(f"Готово {self._finished} из {self._planned}")
 
     # -- вспомогательное -----------------------------------------------------
 
@@ -409,6 +463,30 @@ class ConverterPanel(QWidget):
         """Перерисовать все строки."""
         for index in range(len(self._rows)):
             self._render_row(index)
+
+    def _update_sections(self) -> None:
+        """Показать разделы только для видов файлов, что лежат в списке.
+
+        Пока файлов нет, блока параметров нет вовсе: перед добавлением
+        менять нечего, и лишние настройки только путают.
+        """
+        kinds = {row.kind for row in self._rows}
+        self._options.show_kinds(kinds)
+        has_files = bool(self._rows)
+        self._options_scroll.setVisible(has_files)
+        self._hint.setVisible(not has_files)
+        self._start_button.setEnabled(has_files)
+
+    def _output_dir_path(self) -> Path | None:
+        """Папка для результата или None — рядом с оригиналом."""
+        text = self._output_dir.text().strip()
+        return Path(text) if text else None
+
+    def _choose_output_dir(self) -> None:
+        """Выбрать папку для результата."""
+        chosen = QFileDialog.getExistingDirectory(self, "Папка для результата")
+        if chosen:
+            self._output_dir.setText(chosen)
 
     def _render_row(self, index: int) -> None:
         """Перерисовать строку списка."""
