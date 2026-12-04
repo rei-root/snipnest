@@ -1,0 +1,181 @@
+"""E2E: владелец открывает вкладку конвертера и переводит файлы.
+
+Требования, которые закрывают эти проверки:
+
+* R1 — в главном окне появляется вкладка конвертера, файлы берутся с диска
+  перетаскиванием и выбором папки;
+* R2 — сообщения понятны человеку со стороны;
+* R3 — конвертация работает, результат виден в списке;
+* R5 — окно не зависает: работа идёт в отдельном потоке;
+* R6 — невозможный перевод объясняется, а не делается молча;
+* AC1 — критерии приёмки: файл перетащен в окно, конвертация завершена,
+  результат рядом с оригиналом.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
+from PySide6.QtGui import QDropEvent
+from PySide6.QtWidgets import QTabWidget
+
+from snipnest.convert.targets import MediaKind
+from snipnest.settings import FileSecretStore, Settings
+from snipnest.ui.window import MainWindow
+
+
+@pytest.fixture
+def settings(tmp_path: Path) -> Settings:
+    return Settings(
+        config_path=tmp_path / "settings.json",
+        secret_store=FileSecretStore(tmp_path / "secret"),
+    )
+
+
+@pytest.fixture
+def window(qtbot, settings: Settings) -> MainWindow:
+    win = MainWindow(settings)
+    qtbot.addWidget(win)
+    return win
+
+
+def _photo(path: Path) -> Path:
+    """Настоящая картинка на диске."""
+    from PySide6.QtGui import QImage
+
+    image = QImage(64, 64, QImage.Format.Format_RGB32)
+    image.fill(0x2244AA)
+    assert image.save(str(path))
+    return path
+
+
+def _video(path: Path) -> Path:
+    """Настоящее видео на диске."""
+    import subprocess
+
+    from snipnest.binaries import find_ffmpeg
+
+    ffmpeg = find_ffmpeg()
+    assert ffmpeg is not None
+    result = subprocess.run(
+        [
+            ffmpeg,
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc=size=160x120:rate=10:duration=1",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            str(path),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    return path
+
+
+def _drop(window: MainWindow, path: Path) -> None:
+    """Перетащить файл в окно."""
+    mime = QMimeData()
+    mime.setUrls([QUrl.fromLocalFile(str(path))])
+    event = QDropEvent(
+        QPointF(10, 10),
+        Qt.DropAction.CopyAction,
+        mime,
+        Qt.MouseButton.LeftButton,
+        Qt.KeyboardModifier.NoModifier,
+    )
+    window.dropEvent(event)
+
+
+def test_в_окне_есть_вкладки_загрузок_и_конвертера(window: MainWindow) -> None:
+    """R1: в главном окне переключатель вкладок, загрузка осталась на месте."""
+    tabs = window.tabs
+
+    assert isinstance(tabs, QTabWidget)
+    assert [tabs.tabText(index) for index in range(tabs.count())] == ["Загрузки", "Конвертер"]
+
+
+def test_файл_перетащенный_в_окно_попадает_в_конвертер(
+    window: MainWindow,
+    tmp_path: Path,
+) -> None:
+    """R1: файл с диска попадает в список конвертера."""
+    photo = _photo(tmp_path / "photo.png")
+
+    _drop(window, photo)
+
+    assert window.converter.sources() == [photo]
+    assert window.tabs.currentIndex() == 1
+
+
+def test_папка_добавляется_целиком(window: MainWindow, tmp_path: Path) -> None:
+    """R1: выбранная папка добавляется всеми файлами."""
+    folder = tmp_path / "pictures"
+    folder.mkdir()
+    _photo(folder / "one.png")
+    _photo(folder / "two.png")
+    (folder / "notes.txt").write_text("не файл для конвертации", encoding="utf-8")
+
+    added = window.converter.add_folder(folder)
+
+    assert added == 2
+    assert window.converter.row_count() == 2
+
+
+def test_фото_переводится_и_результат_рядом(qtbot, window: MainWindow, tmp_path: Path) -> None:
+    """R3: фото переводится в выбранный формат, результат лежит рядом."""
+    photo = _photo(tmp_path / "photo.png")
+    window.converter.add_paths([photo])
+    window.converter.options.set_target("webp")
+
+    window.converter.start()
+
+    qtbot.waitUntil(lambda: bool(window.converter.result_paths()), timeout=15000)
+    result = window.converter.result_paths()[0]
+    assert result.suffix == ".webp"
+    assert result.parent == tmp_path
+    assert photo.exists()
+
+
+def test_фото_и_видео_переводятся_в_свои_форматы(
+    qtbot,
+    window: MainWindow,
+    tmp_path: Path,
+) -> None:
+    """R3: фото переводится в фото, видео — в видео."""
+    photo = _photo(tmp_path / "photo.png")
+    video = _video(tmp_path / "clip.mp4")
+    window.converter.add_paths([photo, video])
+    window.converter.options.set_target("webp")
+    window.converter.options.set_target("mkv", kind=MediaKind.VIDEO)
+
+    window.converter.start()
+
+    qtbot.waitUntil(lambda: len(window.converter.result_paths()) == 2, timeout=30000)
+    results = {path.suffix for path in window.converter.result_paths()}
+    assert results == {".webp", ".mkv"}
+
+
+def test_из_фото_не_получается_звук(qtbot, window: MainWindow, tmp_path: Path) -> None:
+    """R6: выбор звука для видео не превращает фото в звук."""
+    photo = _photo(tmp_path / "photo.png")
+    window.converter.add_paths([photo])
+    window.converter.options.set_target("mp3", kind=MediaKind.AUDIO)
+
+    window.converter.start()
+
+    qtbot.waitUntil(lambda: bool(window.converter.result_paths()), timeout=15000)
+    result = window.converter.result_paths()[0]
+    assert result.suffix in {".jpg", ".png", ".webp"}
+    assert not list(tmp_path.glob("*.mp3"))

@@ -1,0 +1,423 @@
+entries:
+- id: SRC-I1
+  phase: интервью
+  kind: api
+  title: FFmpeg 9.1 — контейнеры и кодеки для конвертации аудио и видео
+  findings: 'Конвертировать видео и звук можно одним бинарём ffmpeg, который приложение
+    уже
+
+    умеет находить и ставить (компонент ffmpeg в мастере установки, src/snipnest/components/catalog.py).
+
+    Доступные муксеры (локальный бинарь): mp4, matroska (mkv), webm, mp3, flac, wav,
+
+    ipod (m4a), ogg, image2. Видеокодеки: libx264 (H.264), libx265 (HEVC), libvpx-vp9
+    (VP9),
+
+    libaom-av1 (AV1), mjpeg, png, libwebp. Аудиокодеки: aac, libopus, libmp3lame,
+
+    libvorbis, flac, pcm_s16le (WAV). Ограничения контейнеров: mp4 принимает H.264/H.265/AV1
+
+    и AAC/MP3/Opus, webm — только VP8/VP9/AV1 и Opus/Vorbis, matroska берёт любые
+    кодеки.
+
+    Форматы одного типа не равны: mp3 и m4a — сжатие с потерями, flac и wav — без
+    потерь.
+
+    Извлечение звука из видео — поток -map 0:a:0; извлечение одного кадра в картинку
+    — -frames:v 1.'
+  url: https://ffmpeg.org/ffmpeg-formats.html
+  version: FFmpeg 9.1 «Gauss» (2026-11-20); локально /usr/bin/ffmpeg 9.1-3 (Debian
+    16.2.0-5)
+  currency_evidence: 'ffmpeg.org/download.html: 9.1 — последняя стабильная ветка,
+    выпущена 2026-11-20; установленный в системе бинарь 9.1-3 той же ветки; списки
+    кодеков и муксеров сверены по локальному `ffmpeg -encoders`/`-muxers`'
+  topics:
+  - 'муксеры: mp4, matroska, webm, mp3, flac, wav, ipod (m4a), ogg, image2'
+  - 'видеокодеки: libx264, libx265, libvpx-vp9, libaom-av1, mjpeg, png, libwebp'
+  - 'аудиокодеки: aac, libopus, libmp3lame, flac, libvorbis, pcm_s16le'
+  - 'перекодирование звука из видео: выбор потока -map 0:a:0'
+  - 'извлечение кадра в картинку: -frames:v 1'
+  deprecated_apis: []
+  applies_to:
+  - package: ffmpeg
+    version: '9.1'
+  recorded_at: '2026-12-04T07:59:09+00:00'
+- id: SRC-I2
+  phase: интервью
+  kind: api
+  title: 'FFmpeg 9.1 — фильтры scale, zscale, loudnorm, aresample: размер картинки
+    и громкость звука'
+  findings: 'Менять разрешение видео и картинок умеет фильтр scale: width/height задаются
+
+    выражениями, sws_flags выбирает алгоритм (в том числе lanczos — лучший для
+
+    увеличения), опция force_original_aspect_ratio сохраняет пропорции.
+
+    Аппаратного или нейросетевого увеличения в ffmpeg нет: увеличение — интерполяция,
+
+    новой детализации она не создаёт. zscale даёт ресайз с переводом цветового пространства.
+
+    Громкость звука нормализуется фильтром loudnorm (EBU R128), частоту дискретизации
+
+    меняет aresample (-ar) — это меняет тембр, а не добавляет его.
+
+    Важно для обещаний продукта: «повысить качество» аудио из сжатого файла
+
+    физически недостижимо (MP3 → WAV/FLAC не возвращает исходные частоты), а
+
+    «повысить качество» видео возможно только как увеличение разрешения
+
+    без новой детализации.'
+  url: https://ffmpeg.org/ffmpeg-filters.html
+  version: FFmpeg 9.1 «Gauss» (документация 9.1); локально /usr/bin/ffmpeg 9.1-3
+  currency_evidence: 'ffmpeg.org/download.html: ветка 9.1 — последняя стабильная (2026-11-20);
+    наличие фильтров сверено локально: `ffmpeg -filters` показывает scale, zscale,
+    loudnorm, aresample'
+  topics:
+  - 'scale: width/height, sws_flags (lanczos и другие), force_original_aspect_ratio'
+  - 'zscale: ресайз с выбором фильтра и переводом цветового пространства'
+  - 'loudnorm: нормализация громкости по EBU R128 (I, LRA, TP)'
+  - 'aresample: передискретизация и смена частоты采样 звука'
+  deprecated_apis: []
+  applies_to:
+  - package: ffmpeg
+    version: '9.1'
+  recorded_at: '2026-12-04T07:59:09+00:00'
+- id: SRC-I3
+  phase: интервью
+  kind: api
+  title: 'FFmpeg 9.1 — ffprobe: чтение свойств файла (контейнер, потоки, разрешение,
+    длительность)'
+  findings: 'Чтобы приложение показало «что за файл» (разрешение, длительность, кодеки)
+    и
+
+    могло посчитать прогресс, свойства файла читаются ffprobe: -show_format,
+
+    -show_streams, -of json. ffprobe ставится вместе с ffmpeg (компонент ffmpeg
+
+    в мастере установки содержит и ffprobe — см. src/snipnest/components/installer.py).
+
+    Прогресс конвертации у ffmpeg пишется в stderr построчно («frame= … time= …»),
+
+    это даёт и живой прогресс, и отмену по коду возврата.'
+  url: https://ffmpeg.org/ffprobe.html
+  version: FFmpeg 9.1 «Gauss»; локально /usr/bin/ffprobe (в том же пакете, что ffmpeg)
+  currency_evidence: 'ffmpeg.org/download.html: ветка 9.1 — последняя стабильная;
+    ffprobe установлен рядом с ffmpeg (/usr/bin/ffprobe) и проверен локально'
+  topics:
+  - '-show_format: контейнер и длительность'
+  - '-show_streams: видеопоток (разрешение, fps, кодек) и аудиопоток (кодек, частота,
+    каналы)'
+  - '-show_entries: точечный запрос полей'
+  - '-of json: машинно-читаемый вывод'
+  deprecated_apis: []
+  applies_to:
+  - package: ffmpeg
+    version: '9.1'
+  recorded_at: '2026-12-04T07:59:09+00:00'
+- id: SRC-I4
+  phase: интервью
+  kind: api
+  title: 'Qt for Python 6 (PySide6) — QImageWriter: какие форматы картинок приложение
+    умеет писать'
+  findings: 'Приложение уже переводит картинки средствами Qt (src/snipnest/ui/imaging.py),
+
+    поэтому для фото отдельный внешний бинарь не нужен. Локально Qt 6.12 умеет
+
+    писать: bmp, cur, icns, ico, jfif, jpeg/jpg, pbm, pgm, png, ppm, tif/tiff, wbmp,
+
+    webp, xbm, xpm. Анимированный GIF Qt не пишет (только читает) — значит GIF
+
+    либо остаётся GIF, либо его перекодировкой занимается ffmpeg.
+
+    Размер картинки меняется QImage::scaled() (Qt.SmoothTransformation — билинейное
+
+    сглаживание, для увеличения заметно лучше), качество JPEG/WebP — QImageWriter.setQuality()
+
+    (текущий код приложения пишет с качеством 90). Расширение файла и фактический
+
+    формат — разные вещи: JPEG без альфы теряет прозрачность (в коде это уже учтено).
+
+    Менять качество картинки можно только в сжатых форматах; для PNG и BMP это
+
+    не имеет смысла — там параметр сжатия другой.'
+  url: https://doc.qt.io/qtforpython-6/PySide6/QtGui/QImageWriter.html
+  version: PySide6 6.12.0 (установлен в venv проекта; в pyproject.toml — PySide6>=6.6)
+  currency_evidence: 'официальная страница Qt for Python 6 (doc.qt.io) плюс локальная
+    проверка в venv проекта: QImageWriter.supportedImageFormats() и QImageReader.supportedImageFormats()'
+  topics:
+  - 'supportedImageFormats(): список форматов, которые Qt умеет писать'
+  - 'запись с качеством: setQuality() для JPEG и WebP'
+  - 'QImage::scaled() с SmoothTransformation: изменение размера картинки'
+  - 'ограничения Qt: анимированный GIF не пишется, EXIF не переносится'
+  deprecated_apis: []
+  applies_to:
+  - package: PySide6
+    version: '6.12'
+  recorded_at: '2026-12-04T07:59:09+00:00'
+- id: SRC-C1
+  phase: интервью
+  kind: capabilities
+  title: Возможности ffmpeg 9.1, которые дают конвертацию аудио и видео, качество,
+    метаданные и GIF
+  findings: "Проверено локально на ffmpeg 9.1-3:\n1) Контейнеры и кодеки есть все,\
+    \ что нужны владельцу: mp4/matroska/webm/mov/avi для\n   видео, mp3/m4a/opus/flac/wav/ogg\
+    \ для звука. Ограничения контейнеров учитываются:\n   mp4 — H.264/H.265/AV1 +\
+    \ AAC/MP3/Opus, webm — VP9/AV1 + Opus/Vorbis, matroska — любые.\n2) Размер картинки\
+    \ и видео меняет фильтр scale; увеличение — интерполяция\n   (sws_flags=lanczos),\
+    \ новой детализации не даёт, о чём владелец решил сказать\n   прямо в интерфейсе.\n\
+    3) Качество задаётся кодеком: libx264/libx265 — CRF, libmp3lame/libopus — битрейт,\n\
+    \   pcm_s16le/flac — без потерь.\n4) Частоту дискретизации меняет -ar/aresample,\
+    \ громкость нормализует loudnorm.\n5) Прогресс идёт построчно в stderr, по нему\
+    \ видно кадры и время — отсюда живой\n   прогресс и отмена по коду возврата.\n\
+    6) Метаданные пишутся ключом -metadata для контейнеров с тегами: проверено на\
+    \ mp3\n   (title, artist, album, date, genre) и flac (title) — теги читаются ffprobe.\n\
+    \   В JPEG и PNG ffmpeg метаданные НЕ пишет: проверено — в JPEG нет ни сегмента\n\
+    \   APP1/Exif, ни COM, в PNG нет чанка tEXt. Значит метаданные фото ведутся Qt,\n\
+    \   а не ffmpeg.\n7) Анимированный GIF Qt не пишет, но ffmpeg умеет: конвертация\
+    \ gif → gif/webp/mp4\n   сохраняет анимацию (режим варианта «б» из интервью).\n\
+    8) Смена типа файла: звук из видео — -map 0:a:0, кадр — -frames:v 1."
+  url: https://ffmpeg.org/ffmpeg-formats.html
+  version: FFmpeg 9.1 «Gauss» (2026-11-20); локально /usr/bin/ffmpeg 9.1-3 (Debian
+    16.2.0-5)
+  currency_evidence: 'ffmpeg.org/download.html: 9.1 — последняя стабильная ветка;
+    локальный бинарь 9.1-3 той же ветки; наборы кодеков, муксеров и фильтров сверены
+    по `ffmpeg -encoders`, `-muxers`, `-filters` и проверены пробными прогонами в
+    этой сессии'
+  topics:
+  - 'муксеры: mp4, matroska, webm, mp3, flac, wav, ipod (m4a), ogg, image2'
+  - 'видеокодеки: libx264, libx265, libvpx-vp9, libaom-av1, mjpeg'
+  - 'аудиокодеки: aac, libopus, libmp3lame, libvorbis, flac, pcm_s16le'
+  - 'фильтры: scale (sws_flags=lanczos), zscale, loudnorm, aresample'
+  - 'прогресс: построчный вывод ffmpeg в stderr (frame=, time=)'
+  - 'метаданные: -metadata для контейнеров с тегами'
+  deprecated_apis: []
+  applies_to:
+  - package: ffmpeg
+    version: '9.1'
+  capabilities:
+  - id: C-1
+    name: Конвертация аудио и видео контейнерами и кодеками через ffmpeg
+    decision: нужно
+    rationale: 'владелец подтвердил наборы целевых форматов: фото — JPEG, PNG, WebP,
+      BMP, TIFF; аудио — MP3, M4A, Opus, FLAC, WAV, OGG; видео — MP4, WebM, MKV, MOV,
+      AVI («Оставляем так»)'
+  - id: C-3
+    name: Изменение разрешения фильтром scale, в том числе увеличение
+    decision: нужно
+    rationale: 'владелец подтвердил и повышение, и понижение разрешения: фото — увеличить
+      или уменьшить разрешение, видео — 1080p → 720p и увеличение; про отсутствие
+      новых деталей решил писать прямо в интерфейсе («Писать»)'
+  - id: C-4
+    name: 'Управление качеством: CRF и битрейт для видео и аудио, степень сжатия для
+      фото'
+    decision: нужно
+    rationale: 'владелец: качество задаётся и числом и ползунком с пояснениями; понижение
+      качества подтверждено явно — 320 → 128 кбит/с, 1080p → 720p, уменьшение веса
+      фото'
+  - id: C-5
+    name: Передискретизация и нормализация громкости (aresample, loudnorm)
+    decision: нужно
+    rationale: владелец подтвердил изменение частоты дискретизации и повышение громкости
+      для аудио
+  - id: C-6
+    name: Свойства файла через ffprobe и прогресс конвертации по stderr ffmpeg
+    decision: нужно
+    rationale: владелец принял предложение показывать свойства исходника (разрешение,
+      длительность, вес, кодек) и вес результата; критерий приёмки опирается на ffprobe
+  - id: C-7
+    name: 'Анимированный GIF: конвертация через ffmpeg, Qt его не пишет'
+    decision: нужно
+    rationale: 'владелец выбрал вариант «б»: анимированный GIF конвертируется через
+      ffmpeg, в статичный формат попадает только первый кадр с предупреждением'
+  - id: C-8
+    name: 'Смена типа файла: звук из видео и отдельный кадр'
+    decision: нужно
+    rationale: 'владелец: «Перекрестно можно»'
+  - id: C-9
+    name: 'Правка метаданных: -metadata для аудио и видео'
+    decision: нужно
+    rationale: 'владелец: «правку метаданных нужно добавить»; набор полей принят по
+      умолчанию — название, исполнитель, альбом, дата/год, жанр, комментарий, номер
+      трека'
+  recorded_at: '2026-12-04T07:59:09+00:00'
+- id: SRC-C2
+  phase: интервью
+  kind: capabilities
+  title: Возможности Qt 6 для перевода картинок, изменения размера и текстовых метаданных
+  findings: "Проверено локально на PySide6 6.12.0:\n1) Qt пишет: bmp, cur, icns, ico,\
+    \ jfif, jpeg/jpg, pbm, pgm, png, ppm, tif/tiff, wbmp,\n   webp, xbm, xpm — ровно\
+    \ тот набор, который нужен владельцу для фото (JPEG, PNG, WebP,\n   BMP, TIFF).\
+    \ Внешний бинарь для фото не требуется.\n2) Размер меняется QImage.scaled() с\
+    \ Qt.SmoothTransformation; качество сжатия —\n   QImageWriter.setQuality() (текущий\
+    \ код приложения пишет JPEG и WebP с качеством 90).\n3) Текстовые метаданные фото\
+    \ Qt пишет: проверено — PNG получает чанки tEXt/iTXt,\n   JPEG — сегменты COM\
+    \ (ключи Description, Author, Title, CreationTime, Copyright).\n   Это не EXIF:\
+    \ полноценных EXIF-данных камеры (модель, GPS) Qt не пишет, и при\n   перекодировании\
+    \ фото они теряются. Владельцу это нужно показать честно.\n4) Анимированный GIF\
+    \ Qt не пишет — только читает; GIF ведётся ffmpeg."
+  url: https://doc.qt.io/qtforpython-6/PySide6/QtGui/QImageWriter.html
+  version: PySide6 6.12.0 (установлен в venv проекта; в pyproject.toml — PySide6>=6.6)
+  currency_evidence: 'официальная страница Qt for Python 6 плюс локальные проверки
+    в venv проекта: QImageWriter.supportedImageFormats(), запись текстовых ключей
+    в PNG и JPEG'
+  topics:
+  - 'supportedImageFormats(): форматы, которые Qt умеет писать'
+  - 'QImage.setText()/QImageWriter.setText(): текстовые метаданные'
+  - 'QImage.scaled() с SmoothTransformation: изменение размера'
+  - 'QImageWriter.setQuality(): степень сжатия JPEG и WebP'
+  deprecated_apis: []
+  applies_to:
+  - package: PySide6
+    version: '6.12'
+  capabilities:
+  - id: C-2
+    name: Конвертация фото средствами Qt (QImageWriter) без внешнего бинаря
+    decision: нужно
+    rationale: владелец подтвердил набор форматов фото — JPEG, PNG, WebP, BMP, TIFF;
+      перекодировку фото приложение уже делает само (src/snipnest/ui/imaging.py),
+      сторонние программы для этого не нужны
+  - id: C-9
+    name: 'Правка метаданных фото: текстовые ключи Qt (PNG tEXt, JPEG COM)'
+    decision: нужно
+    rationale: 'владелец: «правку метаданных нужно добавить»; для фото набор полей
+      принят по умолчанию — описание, автор, дата съёмки, копирайт'
+  recorded_at: '2026-12-04T07:59:09+00:00'
+- id: SRC-C3
+  phase: интервью
+  kind: capabilities
+  title: 'Возможности самого приложения: настройки, потоки и мастер компонентов'
+  findings: "То, что нужно для конвертера, в приложении уже есть:\n1) Настройки (src/snipnest/settings.py)\
+    \ помнят последний выбор формата сохранения и\n   папку — тем же способом запоминаются\
+    \ последние настройки конвертации.\n2) Работа вне GUI-потока уже сделана (src/snipnest/ui/controller.py,\
+    \ QThread, мост\n   сигналов) — конвертация пойдёт тем же путём, окно не зависнет.\n\
+    3) ffmpeg и ffprobe — компонент мастера установки (src/snipnest/components/catalog.py);\n\
+    \   если компонента нет, приложение уже умеет предложить его поставить.\n4) Нагрузку\
+    \ на компьютер владелец настраивает сам, без жёсткого потолка\n   («всё упирается\
+    \ в железо») — значит нужен ползунок числа одновременных\n   конвертаций, а не\
+    \ искусственное ограничение."
+  url: https://github.com/rei-root/snipnest
+  version: snipnest 0.2.3 (текущий main проекта)
+  currency_evidence: 'состояние репозитория проекта на ветке main, прочитанное в этой
+    сессии: src/snipnest/settings.py, src/snipnest/ui/controller.py, src/snipnest/components/catalog.py'
+  topics:
+  - 'Settings: хранение пользовательских настроек (формат сохранения, папка, тема)'
+  - 'JobController и QThread: работа в отдельном потоке, отмена, сигналы в GUI-поток'
+  - 'компонент ffmpeg в мастере установки: бинарь ffmpeg и ffprobe рядом'
+  deprecated_apis: []
+  applies_to: []
+  capabilities:
+  - id: C-10
+    name: Запоминание последних настроек конвертации между запусками
+    decision: нужно
+    rationale: владелец принял предложение помнить формат, качество и папку результата
+      — так же, как сейчас помнится формат сохранения при загрузке
+  - id: C-11
+    name: Параллельные конвертации с настраиваемым числом одновременных задач
+    decision: нужно
+    rationale: 'владелец: «Пределов нету, все упирается железо на котором установлена
+      программа, так же можно настроить то, насколько будет нагружен пк»'
+  recorded_at: '2026-12-04T07:59:09+00:00'
+- id: SRC-K1
+  phase: код
+  kind: api
+  title: FFmpeg 9.1 — ключи командной строки, которыми переводит приложение
+  findings: "Приложение собирает команду ffmpeg только из этих ключей — все они прогнаны\
+    \ на\nнастоящих файлах в этой сессии и дали нужный результат:\n1) -y -hide_banner\
+    \ -nostdin -i <файл>: перезапись без вопросов, без баннера, без чтения\n   из\
+    \ терминала (иначе ffmpeg ждёт ввода и конвертация в окне встаёт).\n2) Звук из\
+    \ любого источника: -vn -map 0:a:0 — видеодорожка не копируется, берётся\n   первая\
+    \ аудиодорожка.\n3) Кадр из видео: -map 0:v:0 -an -frames:v 1.\n4) Кодеки: -c:v\
+    \ libx264/libvpx-vp9/mpeg4, -c:a aac/libopus/libmp3lame/libvorbis/flac/\n   pcm_s16le;\
+    \ у h264 и vp9 добавляется -pix_fmt yuv420p (иначе MP4 и WebM не\n   воспроизводятся\
+    \ в плеерах).\n5) Качество: у h264 — -crf (0..51, меньше лучше), у vp9 — -crf\
+    \ вместе с -b:v 0\n   (постоянное качество), у mpeg4 — -q:v (1..31), у libwebp\
+    \ — -quality (0..100).\n   Проверено: -quality у libwebp — именно это имя ключа,\
+    \ -q:v у него не работает.\n6) Звук: -b:a <битрейт>k (для сжатых форматов), -ar\
+    \ <частота>, -af loudnorm=I=-16:TP=-1.5:LRA=11\n   (нормализация громкости) и\
+    \ -af volume=<дБ>dB (прибавка).\n7) Размер: -vf scale=<Ш>:<В>:flags=lanczos —\
+    \ по умолчанию билинейное сглаживание,\n   lanczos лучше при увеличении.\n8) Теги:\
+    \ -metadata title=... и другие; в JPEG и PNG ffmpeg теги не пишет — там\n   метаданные\
+    \ пишет Qt."
+  url: https://ffmpeg.org/ffmpeg.html
+  version: FFmpeg 9.1 «Gauss» (2026-11-20); локально /usr/bin/ffmpeg 9.1-3
+  currency_evidence: 'ffmpeg.org/download.html: 9.1 — последняя стабильная ветка;
+    локальный бинарь 9.1-3 той же ветки; каждый ключ, который собирает приложение,
+    прогнан в этой сессии на настоящем файле (видео, звук, картинка, GIF)'
+  topics:
+  - '-y -hide_banner -nostdin -i: общий вид команды записи'
+  - '-vn -map 0:a:0: взять только звук'
+  - '-frames:v 1 -an -map 0:v:0: взять один кадр без звука'
+  - '-c:v -c:a: кодек видео и звука'
+  - '-crf, -q:v, -quality: качество (h264/vp9, mpeg4, libwebp)'
+  - '-b:a, -ar, -af: битрейт, частота дискретизации, фильтры звука'
+  - '-vf scale=W:H:flags=lanczos: изменение размера'
+  - '-metadata key=value: теги файла'
+  deprecated_apis: []
+  applies_to:
+  - package: ffmpeg
+    version: '9.1'
+  recorded_at: '2026-12-04T08:55:07+00:00'
+- id: SRC-K2
+  phase: код
+  kind: api
+  title: 'Qt for Python 6 — запись картинок: QImageWriter и текстовые метаданные'
+  findings: "Картинки приложение переводит само, и вот что для этого нужно:\n1) QImageWriter.setFormat\
+    \ принимает имя формата БАЙТАМИ (str не подходит — mypy\n   это видит): writer.setFormat(\"\
+    WEBP\".encode(\"ascii\")).\n2) setQuality задаёт степень сжатия JPEG и WebP (1..100),\
+    \ для PNG и BMP параметр\n   не имеет смысла, но вреда не приносит.\n3) write()\
+    \ возвращает False, если формат или файл не записались — это и есть\n   признак\
+    \ неудачной конвертации.\n4) Размер меняется QImage.scaled(w, h, KeepAspectRatio,\
+    \ SmoothTransformation);\n   при увеличении сглаживание обязательно, иначе картинка\
+    \ мылится.\n5) Текстовые метаданные: QImage.setText(\"Description\", ...) — Qt\
+    \ пишет их в PNG\n   (чанки tEXt/iTXt) и в JPEG (сегменты COM). Ключи: Description,\
+    \ Author, Title,\n   CreationTime, Copyright, Comment, Keywords. Это не EXIF:\
+    \ данные камеры (модель,\n   GPS) при перекодировке теряются, и приложение не\
+    \ обещает их сохранить."
+  url: https://doc.qt.io/qtforpython-6/PySide6/QtGui/QImageWriter.html
+  version: PySide6 6.12.0 (установлен в venv проекта; в pyproject.toml — PySide6>=6.6)
+  currency_evidence: 'официальная страница Qt for Python 6 плюс локальные проверки
+    в venv проекта: QImageWriter.supportedImageFormats(), запись JPEG и PNG с качеством
+    и текстовыми ключами'
+  topics:
+  - 'QImageWriter.setFormat: имя формата передаётся байтами'
+  - 'QImageWriter.setQuality: качество сжатия JPEG и WebP'
+  - 'QImageWriter.write: запись на диск'
+  - 'QImage.scaled + Qt.SmoothTransformation: изменение размера'
+  - 'QImage.setText: текстовые метаданные (PNG tEXt, JPEG COM)'
+  deprecated_apis: []
+  applies_to:
+  - package: PySide6
+    version: '6.12'
+  recorded_at: '2026-12-04T08:55:07+00:00'
+- id: SRC-K3
+  phase: код
+  kind: api
+  title: 'FFmpeg 9.1 — ffprobe: чтение свойств файла в JSON'
+  findings: 'Свойства файла (разрешение, длительность, кодек, вес) читаются ffprobe:
+
+    ffprobe -v error -print_format json -show_format -show_streams <файл>.
+
+    Разбор ответа — обычный json.loads; пустые и нечисловые значения («N/A») значат
+    ноль.
+
+    Картинка от видео отличается кодеком (png, mjpeg, gif, webp) — по нему и вид
+
+    файла. Если ffprobe недоступен, приложение не падает: остаётся то, что известно
+    по
+
+    расширению, а свойства подтягиваются позже.'
+  url: https://ffmpeg.org/ffprobe.html
+  version: FFmpeg 9.1 «Gauss»; локально /usr/bin/ffprobe (тот же пакет, что ffmpeg)
+  currency_evidence: 'ffmpeg.org/download.html: ветка 9.1 — последняя стабильная;
+    ffprobe установлен рядом с ffmpeg и проверен локально на видео, звуке, картинке
+    и GIF'
+  topics:
+  - '-print_format json -show_format -show_streams: полный разбор файла'
+  - 'streams[].codec_type, codec_name, width, height: потоки файла'
+  - 'format.duration, format.size: длительность и вес'
+  deprecated_apis: []
+  applies_to:
+  - package: ffmpeg
+    version: '9.1'
+  recorded_at: '2026-12-04T08:55:07+00:00'

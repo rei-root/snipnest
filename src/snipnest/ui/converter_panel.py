@@ -1,0 +1,465 @@
+"""Вкладка конвертера: список файлов, параметры, запуск и отмена.
+
+Панель ничего не знает про ffmpeg: она собирает планы конвертации и отдаёт
+их исполнителям в отдельных потоках. Результат приходит событиями.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import threading
+from collections.abc import Iterable
+from pathlib import Path
+
+from PySide6.QtCore import QRunnable, QThreadPool
+from PySide6.QtWidgets import (
+    QAbstractItemView,
+    QFileDialog,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QMessageBox,
+    QProgressBar,
+    QPushButton,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
+
+from ..binaries import find_ffmpeg, find_ffprobe
+from ..convert.plan import (
+    ConversionPlan,
+    conversion_supported,
+    resolve_output_path,
+    unsupported_reason,
+    uses_ffmpeg,
+)
+from ..convert.probe import MediaInfo, probe_media
+from ..convert.runner import ConversionEvent, ConversionEventKind, ConversionRunner
+from ..convert.targets import MediaKind, detect_kind
+from ..settings import Settings
+from .converter_bridge import ConversionBridge
+from .converter_options import ConverterOptionsWidget
+
+__all__ = ["ConverterPanel"]
+
+_COLUMNS = ("Файл", "Тип", "Свойства", "Вес", "Результат", "Состояние")
+
+_KIND_LABELS = {
+    MediaKind.IMAGE: "фото",
+    MediaKind.AUDIO: "звук",
+    MediaKind.VIDEO: "видео",
+}
+
+
+def _human_size(size: int) -> str:
+    """Вес файла по-человечески: «2,1 МБ»."""
+    if size <= 0:
+        return "—"
+    value = float(size)
+    for unit in ("Б", "КБ", "МБ", "ГБ"):
+        if value < 1024 or unit == "ГБ":
+            return f"{value:.0f} {unit}" if unit == "Б" else f"{value:.1f} {unit}"
+        value /= 1024
+    return ""
+
+
+@dataclasses.dataclass
+class _Row:
+    """Строка списка файлов."""
+
+    source: Path
+    kind: MediaKind
+    info: MediaInfo
+    status: str = "готов"
+    output: str = ""
+    percent: float = 0.0
+
+
+class _ProbeTask(QRunnable):
+    """Читает свойства файла в отдельном потоке."""
+
+    def __init__(
+        self,
+        job_id: str,
+        path: Path,
+        ffprobe_path: str | None,
+        bridge: ConversionBridge,
+    ) -> None:
+        super().__init__()
+        self._job_id = job_id
+        self._path = path
+        self._ffprobe_path = ffprobe_path
+        self._bridge = bridge
+
+    def run(self) -> None:
+        """Прочитать свойства и сообщить о них."""
+        info = probe_media(self._path, self._ffprobe_path)
+        self._bridge.post(ConversionEvent(ConversionEventKind.PROBED, self._job_id, info=info))
+
+
+class _ConvertTask(QRunnable):
+    """Переводит один файл в отдельном потоке."""
+
+    def __init__(
+        self,
+        job_id: str,
+        plan: ConversionPlan,
+        ffmpeg_path: str | None,
+        bridge: ConversionBridge,
+        runners: set[ConversionRunner],
+        lock: threading.Lock,
+    ) -> None:
+        super().__init__()
+        self._job_id = job_id
+        self._plan = plan
+        self._ffmpeg_path = ffmpeg_path
+        self._bridge = bridge
+        self._runners = runners
+        self._lock = lock
+
+    def run(self) -> None:
+        """Перевести файл и убрать исполнителя из списка."""
+        runner = ConversionRunner(self._ffmpeg_path, self._bridge.post)
+        with self._lock:
+            self._runners.add(runner)
+        try:
+            runner.run(self._job_id, self._plan)
+        finally:
+            with self._lock:
+                self._runners.discard(runner)
+
+
+class ConverterPanel(QWidget):
+    """Список файлов, параметры конвертации, запуск и отмена."""
+
+    def __init__(self, settings: Settings, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._settings = settings
+        self._bridge = ConversionBridge(self)
+        self._pool = QThreadPool(self)
+        self._pool.setMaxThreadCount(max(1, settings.converter_parallel))
+        self._rows: list[_Row] = []
+        self._ids: dict[str, int] = {}
+        self._counter = 0
+        self._lock = threading.Lock()
+        self._runners: set[ConversionRunner] = set()
+        self._planned = 0
+        self._finished = 0
+
+        layout = QVBoxLayout(self)
+
+        buttons = QHBoxLayout()
+        self._add_files_button = QPushButton("Добавить файлы…", self)
+        self._add_files_button.clicked.connect(self._choose_files)
+        self._add_folder_button = QPushButton("Добавить папку…", self)
+        self._add_folder_button.clicked.connect(self._choose_folder)
+        self._remove_button = QPushButton("Убрать выбранные", self)
+        self._remove_button.clicked.connect(self.remove_selected)
+        self._clear_button = QPushButton("Очистить", self)
+        self._clear_button.clicked.connect(self.clear)
+        self._start_button = QPushButton("Конвертировать", self)
+        self._start_button.clicked.connect(self.start)
+        self._cancel_button = QPushButton("Отмена", self)
+        self._cancel_button.clicked.connect(self.cancel)
+        for button in (
+            self._add_files_button,
+            self._add_folder_button,
+            self._remove_button,
+            self._clear_button,
+        ):
+            buttons.addWidget(button)
+        buttons.addStretch(1)
+        buttons.addWidget(self._start_button)
+        buttons.addWidget(self._cancel_button)
+        layout.addLayout(buttons)
+
+        self._table = QTableWidget(0, len(_COLUMNS), self)
+        self._table.setHorizontalHeaderLabels(_COLUMNS)
+        self._table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self._table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self._table.verticalHeader().setVisible(False)
+        header = self._table.horizontalHeader()
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        for index in range(1, len(_COLUMNS)):
+            header.setSectionResizeMode(index, QHeaderView.ResizeMode.ResizeToContents)
+        layout.addWidget(self._table, 1)
+
+        self._options = ConverterOptionsWidget(self)
+        self._options.load_from_settings(settings)
+        layout.addWidget(self._options)
+
+        progress_row = QHBoxLayout()
+        self._progress = QProgressBar(self)
+        self._progress.setRange(0, 100)
+        self._progress.setValue(0)
+        self._progress.setTextVisible(False)
+        progress_row.addWidget(self._progress, 1)
+        self._status = QLabel("Готов к работе", self)
+        progress_row.addWidget(self._status)
+        layout.addLayout(progress_row)
+
+        self._bridge.events_ready.connect(self._drain_events)
+
+    # -- публичный доступ ----------------------------------------------------
+
+    @property
+    def options(self) -> ConverterOptionsWidget:
+        """Панель параметров."""
+        return self._options
+
+    def row_count(self) -> int:
+        """Сколько файлов в списке."""
+        return len(self._rows)
+
+    def sources(self) -> list[Path]:
+        """Файлы в списке — в порядке показа."""
+        return [row.source for row in self._rows]
+
+    def status_text(self) -> str:
+        """Текст строки состояния."""
+        return self._status.text()
+
+    def row_status(self, index: int) -> str:
+        """Состояние файла в строке списка."""
+        if 0 <= index < len(self._rows):
+            return self._rows[index].status
+        return ""
+
+    def result_paths(self) -> list[Path]:
+        """Готовые файлы."""
+        return [Path(row.output) for row in self._rows if row.output]
+
+    # -- работа со списком ----------------------------------------------------
+
+    def add_paths(self, paths: Iterable[Path]) -> int:
+        """Добавить файлы в список. Вернуть, сколько добавлено."""
+        added = 0
+        for path in paths:
+            kind = detect_kind(path)
+            if kind is None:
+                continue
+            if any(row.source == path for row in self._rows):
+                continue
+            info = MediaInfo(kind=kind, size=_size_of(path))
+            self._rows.append(_Row(source=path, kind=kind, info=info))
+            self._table.insertRow(self._table.rowCount())
+            added += 1
+        if added:
+            self._render_all()
+            self._probe_new_rows()
+        return added
+
+    def add_folder(self, folder: Path) -> int:
+        """Добавить все файлы из папки. Подпапки не обходятся."""
+        if not folder.is_dir():
+            return 0
+        files = sorted(path for path in folder.iterdir() if path.is_file())
+        return self.add_paths(files)
+
+    def remove_selected(self) -> None:
+        """Убрать выбранные файлы из списка."""
+        rows = sorted({index.row() for index in self._table.selectedIndexes()}, reverse=True)
+        for index in rows:
+            if 0 <= index < len(self._rows):
+                del self._rows[index]
+                self._table.removeRow(index)
+        self._render_all()
+
+    def clear(self) -> None:
+        """Очистить список."""
+        self._rows.clear()
+        self._table.setRowCount(0)
+        self._finished = 0
+        self._planned = 0
+        self._progress.setValue(0)
+        self._status.setText("Готов к работе")
+
+    # -- запуск ---------------------------------------------------------------
+
+    def start(self) -> None:
+        """Перевести файлы из списка."""
+        if not self._rows:
+            self._status.setText("Список пуст")
+            return
+        ffmpeg_path = find_ffmpeg()
+        reserved: set[Path] = set()
+        planned = 0
+        missing_ffmpeg = False
+        for index, row in enumerate(self._rows):
+            job_id = self._job_id(index)
+            target = self._options.target_for(row.kind)
+            row_options = self._options.options(row.kind)
+            if not conversion_supported(row.kind, target.kind):
+                row.status = unsupported_reason(row.kind, target.kind)
+                row.percent = 0.0
+                continue
+            output = resolve_output_path(row.source, target, row_options, frozenset(reserved))
+            reserved.add(output)
+            plan = ConversionPlan(
+                source=row.source,
+                source_kind=row.kind,
+                target=target,
+                options=row_options,
+                output=output,
+                width=row.info.width,
+                height=row.info.height,
+                duration=row.info.duration,
+            )
+            needs_ffmpeg = uses_ffmpeg(plan)
+            row.status = "в очереди"
+            row.output = ""
+            row.percent = 0.0
+            if needs_ffmpeg and ffmpeg_path is None:
+                row.status = "ошибка: ffmpeg не найден"
+                missing_ffmpeg = True
+                continue
+            task = _ConvertTask(job_id, plan, ffmpeg_path, self._bridge, self._runners, self._lock)
+            self._pool.start(task)
+            planned += 1
+        self._planned = planned
+        self._finished = 0
+        self._progress.setValue(0)
+        self._render_all()
+        if planned == 0:
+            self._status.setText("Ни один файл не подходит под выбранный формат")
+        elif missing_ffmpeg:
+            self._status.setText("ffmpeg не найден")
+            self._show_error(
+                "ffmpeg не найден",
+                "Звук и видео переводит ffmpeg. Установите его через меню «Файл» → «Компоненты».",
+            )
+        else:
+            self._status.setText(f"В работе: {planned}")
+        self._options.save_to_settings(self._settings)
+        self._settings.save()
+
+    def cancel(self) -> None:
+        """Остановить текущие конвертации."""
+        with self._lock:
+            runners = list(self._runners)
+        for runner in runners:
+            runner.cancel()
+        self._status.setText("Остановлено")
+
+    def shutdown(self) -> None:
+        """Остановить всё и дождаться потоков."""
+        self.cancel()
+        self._pool.waitForDone(5000)
+
+    # -- события --------------------------------------------------------------
+
+    def _drain_events(self) -> None:
+        """Перенести накопленные события в GUI-поток и применить их."""
+        for event in self._bridge.take_pending():
+            self._apply_event(event)
+
+    def _apply_event(self, event: ConversionEvent) -> None:
+        """Применить событие к строке списка."""
+        index = self._ids.get(event.job_id)
+        if index is None or index >= len(self._rows):
+            return
+        row = self._rows[index]
+        if event.kind is ConversionEventKind.PROBED and event.info is not None:
+            row.info = event.info
+        elif event.kind is ConversionEventKind.PROGRESS:
+            row.status = "идёт"
+            if event.percent is not None:
+                row.percent = event.percent
+        elif event.kind is ConversionEventKind.DONE:
+            row.status = "готово"
+            row.percent = 100.0
+            row.output = event.output
+            self._finished += 1
+        elif event.kind is ConversionEventKind.FAILED:
+            row.status = f"ошибка: {event.text}" if event.text else "ошибка"
+        elif event.kind is ConversionEventKind.CANCELLED:
+            row.status = "отменено"
+            self._finished += 1
+        self._render_row(index)
+        self._update_progress()
+
+    def _update_progress(self) -> None:
+        """Общий прогресс: сколько файлов готово."""
+        if self._planned <= 0:
+            return
+        percent = int(self._finished / self._planned * 100)
+        self._progress.setValue(percent)
+        self._status.setText(f"Готово {self._finished} из {self._planned}")
+
+    # -- вспомогательное -----------------------------------------------------
+
+    def _job_id(self, index: int) -> str:
+        """Идентификатор работы по номеру строки."""
+        job_id = f"conv-{index + 1}"
+        self._ids[job_id] = index
+        return job_id
+
+    def _probe_new_rows(self) -> None:
+        """Прочитать свойства добавленных файлов."""
+        ffprobe_path = find_ffprobe()
+        for index, row in enumerate(self._rows):
+            if row.info.width or row.info.duration:
+                continue
+            job_id = self._job_id(index)
+            self._pool.start(_ProbeTask(job_id, row.source, ffprobe_path, self._bridge))
+
+    def _render_all(self) -> None:
+        """Перерисовать все строки."""
+        for index in range(len(self._rows)):
+            self._render_row(index)
+
+    def _render_row(self, index: int) -> None:
+        """Перерисовать строку списка."""
+        row = self._rows[index]
+        properties = row.info.dimensions_label or row.info.duration_label
+        values = (
+            str(row.source),
+            _KIND_LABELS[row.kind],
+            properties,
+            _human_size(row.info.size),
+            row.output,
+            row.status,
+        )
+        for column, value in enumerate(values):
+            item = self._table.item(index, column)
+            if item is None:
+                item = QTableWidgetItem()
+                self._table.setItem(index, column, item)
+            item.setText(value)
+        self._table.resizeRowsToContents()
+
+    def _choose_files(self) -> None:
+        """Выбрать файлы для конвертации."""
+        names, _ = QFileDialog.getOpenFileNames(self, "Файлы для конвертации")
+        paths = [Path(name) for name in names]
+        if paths and self.add_paths(paths) == 0:
+            self._status.setText("Подходящих файлов не найдено")
+
+    def _choose_folder(self) -> None:
+        """Выбрать папку: конвертируются все файлы в ней."""
+        chosen = QFileDialog.getExistingDirectory(self, "Папка с файлами")
+        if not chosen:
+            return
+        if self.add_folder(Path(chosen)) == 0:
+            self._status.setText("В папке нет подходящих файлов")
+
+    def _show_error(self, title: str, text: str) -> None:
+        """Показать сообщение об ошибке."""
+        box = QMessageBox(
+            QMessageBox.Icon.Warning,
+            title,
+            text,
+            QMessageBox.StandardButton.Ok,
+            self,
+        )
+        box.open()
+
+
+def _size_of(path: Path) -> int:
+    """Вес файла; 0, если файл недоступен."""
+    try:
+        return path.stat().st_size
+    except OSError:
+        return 0

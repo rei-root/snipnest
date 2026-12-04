@@ -23,7 +23,12 @@ import threading
 from collections.abc import Callable
 from pathlib import Path
 
-from .binaries import build_child_env, find_component_binary, find_yt_dlp
+from .binaries import (
+    build_child_env,
+    find_component_binary,
+    find_media_tool,
+    find_yt_dlp,
+)
 from .downloader import DownloadEvent, DownloadEventKind, DownloadResult
 from .formats import DEFAULT_AUDIO, DEFAULT_VIDEO, AudioFormat, VideoFormat
 
@@ -117,10 +122,7 @@ def find_ffmpeg() -> str | None:
     ffmpeg нужен yt-dlp для склейки видео со звуком. Поставленный мастером
     лежит не в PATH, поэтому путь передаётся явно.
     """
-    component = find_component_binary("ffmpeg")
-    if component is not None:
-        return component
-    return shutil.which("ffmpeg")
+    return find_media_tool("ffmpeg", find_component_binary, shutil.which)
 
 
 def _parse_speed(text: str) -> float | None:

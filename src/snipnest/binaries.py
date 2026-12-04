@@ -11,6 +11,7 @@ import os
 import shutil
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 from .components.paths import component_bin_dirs
@@ -19,7 +20,10 @@ __all__ = [
     "build_child_env",
     "find_component_binary",
     "find_executable",
+    "find_ffmpeg",
+    "find_ffprobe",
     "find_gallery_dl",
+    "find_media_tool",
     "find_yt_dlp",
 ]
 
@@ -94,6 +98,44 @@ def find_executable(name: str, explicit: str | None = None) -> str | None:
 def find_gallery_dl(explicit: str | None = None) -> str | None:
     """Найти рабочий бинарник gallery-dl: явный путь, затем известные места."""
     return find_executable("gallery-dl", explicit)
+
+
+def find_media_tool(
+    name: str,
+    component_lookup: Callable[[str], str | None] | None = None,
+    path_lookup: Callable[[str], str | None] | None = None,
+) -> str | None:
+    """Найти ffmpeg или ffprobe: сначала компонент, потом PATH.
+
+    Компонент, поставленный мастером установки, лежит не в PATH, поэтому
+    путь передаётся явно. Проверки запуска нет: у ffmpeg нет ключа
+    ``--version``, который отвечает кодом 0.
+
+    Искатели можно передать свои: yt-dlp ищет ffmpeg через свои же
+    подменённые в тестах искатели, и переискание здесь им не мешает.
+    """
+    lookup_component = component_lookup if component_lookup is not None else find_component_binary
+    lookup_path = path_lookup if path_lookup is not None else shutil.which
+    component = lookup_component(name)
+    if component is not None:
+        return component
+    return lookup_path(name)
+
+
+def find_ffmpeg() -> str | None:
+    """Путь к ffmpeg или None.
+
+    Нужен для склейки видео со звуком (yt-dlp) и для конвертера.
+    """
+    return find_media_tool("ffmpeg")
+
+
+def find_ffprobe() -> str | None:
+    """Путь к ffprobe или None.
+
+    ffprobe читает свойства файла: разрешение, длительность, кодеки.
+    """
+    return find_media_tool("ffprobe")
 
 
 def find_component_binary(name: str) -> str | None:

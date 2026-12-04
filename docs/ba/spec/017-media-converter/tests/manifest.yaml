@@ -1,0 +1,373 @@
+tests:
+- id: T-test_форматы_фото_перечислены
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_targets.py
+  fn: test_форматы_фото_перечислены
+- id: T-test_форматы_звука_перечислены
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_targets.py
+  fn: test_форматы_звука_перечислены
+- id: T-test_форматы_видео_перечислены
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_targets.py
+  fn: test_форматы_видео_перечислены
+- id: T-test_у_каждого_формата_есть_название_и_расширение
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_targets.py
+  fn: test_у_каждого_формата_есть_название_и_расширение
+- id: T-test_формат_ищется_по_идентификатору
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_targets.py
+  fn: test_формат_ищется_по_идентификатору
+- id: T-test_тип_файла_определяется_по_расширению
+  layer: unit
+  covers:
+  - R1
+  file: tests/unit/test_converter_targets.py
+  fn: test_тип_файла_определяется_по_расширению
+- id: T-test_форматы_для_вида_файла
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_targets.py
+  fn: test_форматы_для_вида_файла
+- id: T-test_перевод_внутри_типа_разрешён
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_converter_targets.py
+  fn: test_перевод_внутри_типа_разрешён
+- id: T-test_из_видео_можно_сделать_звук_и_кадр
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_converter_targets.py
+  fn: test_из_видео_можно_сделать_звук_и_кадр
+- id: T-test_из_фото_нельзя_сделать_звук
+  layer: unit
+  covers:
+  - R6
+  file: tests/unit/test_converter_targets.py
+  fn: test_из_фото_нельзя_сделать_звук
+- id: T-test_форматы_без_потерь_помечены
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_converter_targets.py
+  fn: test_форматы_без_потерь_помечены
+- id: T-test_размер_увеличивается_в_два_раза
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_converter_plan.py
+  fn: test_размер_увеличивается_в_два_раза
+- id: T-test_размер_задаётся_по_ширине
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_plan.py
+  fn: test_размер_задаётся_по_ширине
+- id: T-test_без_изменения_размера_фильтра_нет
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_plan.py
+  fn: test_без_изменения_размера_фильтра_нет
+- id: T-test_размер_видео_всегда_чётный
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_converter_plan.py
+  fn: test_размер_видео_всегда_чётный
+- id: T-test_готовое_имя_рядом_с_оригиналом
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_converter_plan.py
+  fn: test_готовое_имя_рядом_с_оригиналом
+- id: T-test_занятое_имя_не_перезаписывается
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_converter_plan.py
+  fn: test_занятое_имя_не_перезаписывается
+- id: T-test_имя_в_пачке_тоже_не_повторяется
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_converter_plan.py
+  fn: test_имя_в_пачке_тоже_не_повторяется
+- id: T-test_папка_результата_меняет_путь
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_converter_plan.py
+  fn: test_папка_результата_меняет_путь
+- id: T-test_команда_для_видео_содержит_кодек_и_качество
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_plan.py
+  fn: test_команда_для_видео_содержит_кодек_и_качество
+- id: T-test_команда_для_звука_из_видео_не_берёт_видео
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_converter_plan.py
+  fn: test_команда_для_звука_из_видео_не_берёт_видео
+- id: T-test_команда_для_кадра_из_видео_берёт_один_кадр
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_converter_plan.py
+  fn: test_команда_для_кадра_из_видео_берёт_один_кадр
+- id: T-test_команда_меняет_размер_по_заданию
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_plan.py
+  fn: test_команда_меняет_размер_по_заданию
+- id: T-test_команда_пишет_метаданные
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_plan.py
+  fn: test_команда_пишет_метаданные
+- id: T-test_фото_переводит_приложение_а_не_ffmpeg
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_plan.py
+  fn: test_фото_переводит_приложение_а_не_ffmpeg
+- id: T-test_анимированный_gif_переводит_ffmpeg
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_converter_plan.py
+  fn: test_анимированный_gif_переводит_ffmpeg
+- id: T-test_звук_и_видео_переводит_ffmpeg
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_plan.py
+  fn: test_звук_и_видео_переводит_ffmpeg
+- id: T-test_громкость_и_частота_попадают_в_команду
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_plan.py
+  fn: test_громкость_и_частота_попадают_в_команду
+- id: T-test_свойства_видео_читаются
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_probe.py
+  fn: test_свойства_видео_читаются
+- id: T-test_свойства_звука_читаются
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_probe.py
+  fn: test_свойства_звука_читаются
+- id: T-test_картинка_от_видео_отличается_от_видео
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_probe.py
+  fn: test_картинка_от_видео_отличается_от_видео
+- id: T-test_битый_ответ_не_роняет_разбор
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_probe.py
+  fn: test_битый_ответ_не_роняет_разбор
+- id: T-test_пустое_значение_считается_нулём
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_probe.py
+  fn: test_пустое_значение_считается_нулём
+- id: T-test_из_строки_прогресса_читается_время
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_progress.py
+  fn: test_из_строки_прогресса_читается_время
+- id: T-test_час_считается_отдельно
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_progress.py
+  fn: test_час_считается_отдельно
+- id: T-test_строка_без_времени_не_прогресс
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_progress.py
+  fn: test_строка_без_времени_не_прогресс
+- id: T-test_настройки_конвертера_сохраняются
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_settings.py
+  fn: test_настройки_конвертера_сохраняются
+- id: T-test_число_одновременных_конвертаций_настраивается
+  layer: unit
+  covers:
+  - R5
+  file: tests/unit/test_converter_settings.py
+  fn: test_число_одновременных_конвертаций_настраивается
+- id: T-test_битое_значение_не_ломает_настройку
+  layer: unit
+  covers:
+  - R5
+  file: tests/unit/test_converter_settings.py
+  fn: test_битое_значение_не_ломает_настройку
+- id: T-test_фото_переводится_в_другой_формат
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_images.py
+  fn: test_фото_переводится_в_другой_формат
+- id: T-test_неизвестный_формат_не_переводится
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_converter_images.py
+  fn: test_неизвестный_формат_не_переводится
+- id: T-test_тот_же_формат_остаётся_файлом
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_converter_images.py
+  fn: test_тот_же_формат_остаётся_файлом
+- id: T-test_размер_картинки_меняется
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_images.py
+  fn: test_размер_картинки_меняется
+- id: T-test_метаданные_пишутся_в_картинку
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_images.py
+  fn: test_метаданные_пишутся_в_картинку
+- id: T-test_качество_влияет_на_вес
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_images.py
+  fn: test_качество_влияет_на_вес
+- id: T-test_у_каждого_вида_файла_свой_формат
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_options.py
+  fn: test_у_каждого_вида_файла_свой_формат
+- id: T-test_из_видео_можно_выбрать_только_звук
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_converter_options.py
+  fn: test_из_видео_можно_выбрать_только_звук
+- id: T-test_качество_задаётся_числом_и_ползунком
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_options.py
+  fn: test_качество_задаётся_числом_и_ползунком
+- id: T-test_про_увеличение_написано_прямо
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_converter_options.py
+  fn: test_про_увеличение_написано_прямо
+- id: T-test_сообщение_о_невозможном_переводе_читаемо
+  layer: unit
+  covers:
+  - R2
+  file: tests/unit/test_converter_options.py
+  fn: test_сообщение_о_невозможном_переводе_читаемо
+- id: T-test_списки_форматов_в_интерфейсе_полны
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_options.py
+  fn: test_списки_форматов_в_интерфейсе_полны
+- id: T-test_видео_переводится_в_webm_с_заданным_размером
+  layer: integration
+  covers:
+  - AC1
+  file: tests/integration/test_converter_ffmpeg.py
+  fn: test_видео_переводится_в_webm_с_заданным_размером
+- id: T-test_звук_переводится_в_формат_без_потерь_с_метаданными
+  layer: integration
+  covers:
+  - R3
+  file: tests/integration/test_converter_ffmpeg.py
+  fn: test_звук_переводится_в_формат_без_потерь_с_метаданными
+- id: T-test_из_видео_делается_отдельный_кадр
+  layer: integration
+  covers:
+  - R4
+  file: tests/integration/test_converter_ffmpeg.py
+  fn: test_из_видео_делается_отдельный_кадр
+- id: T-test_из_видео_делается_звук
+  layer: integration
+  covers:
+  - R4
+  file: tests/integration/test_converter_ffmpeg.py
+  fn: test_из_видео_делается_звук
+- id: T-test_анимация_gif_сохраняется
+  layer: integration
+  covers:
+  - R4
+  file: tests/integration/test_converter_ffmpeg.py
+  fn: test_анимация_gif_сохраняется
+- id: T-test_в_окне_есть_вкладки_загрузок_и_конвертера
+  layer: e2e
+  covers:
+  - R1
+  file: tests/e2e/test_converter_scenario.py
+  fn: test_в_окне_есть_вкладки_загрузок_и_конвертера
+- id: T-test_файл_перетащенный_в_окно_попадает_в_конвертер
+  layer: e2e
+  covers:
+  - R1
+  file: tests/e2e/test_converter_scenario.py
+  fn: test_файл_перетащенный_в_окно_попадает_в_конвертер
+- id: T-test_папка_добавляется_целиком
+  layer: e2e
+  covers:
+  - R1
+  file: tests/e2e/test_converter_scenario.py
+  fn: test_папка_добавляется_целиком
+- id: T-test_фото_переводится_и_результат_рядом
+  layer: e2e
+  covers:
+  - R3
+  file: tests/e2e/test_converter_scenario.py
+  fn: test_фото_переводится_и_результат_рядом
+- id: T-test_фото_и_видео_переводятся_в_свои_форматы
+  layer: e2e
+  covers:
+  - R3
+  file: tests/e2e/test_converter_scenario.py
+  fn: test_фото_и_видео_переводятся_в_свои_форматы
+- id: T-test_из_фото_не_получается_звук
+  layer: e2e
+  covers:
+  - R6
+  file: tests/e2e/test_converter_scenario.py
+  fn: test_из_фото_не_получается_звук

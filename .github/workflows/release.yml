@@ -29,11 +29,13 @@ jobs:
       - name: Поставить системные библиотеки
         # Qt тянет libEGL, libGL, xkbcommon и dbus из системы: без них
         # pytest-qt падает на импорте QtGui ещё до первого теста.
+        # ffmpeg нужен тестам конвертера: они переводят настоящие файлы и
+        # проверяют результат ffprobe.
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libegl1 libgl1 libxkbcommon-x11-0 libdbus-1-3 libfontconfig1 \
-            libfuse2 imagemagick python3-venv
+            libfuse2 imagemagick python3-venv ffmpeg
 
       - name: Поставить внешние программы
         # Модульные тесты собирают команду исполнителя, а для этого нужен

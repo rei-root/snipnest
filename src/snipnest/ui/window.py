@@ -7,6 +7,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
@@ -16,6 +18,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QProgressBar,
     QSplitter,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -34,6 +37,7 @@ from .bridge import JobEventBridge
 from .components_dialog import ComponentsDialog
 from .controller import JobController
 from .controls import TopControls
+from .converter_panel import ConverterPanel
 from .dnd import DropTargetMixin
 from .format_selector import FormatSelector
 from .imaging import convert_image
@@ -94,10 +98,10 @@ class MainWindow(DropTargetMixin, QMainWindow):
     # -- построение интерфейса --------------------------------------------
 
     def _build_ui(self) -> None:
-        central = QWidget(self)
-        root = QVBoxLayout(central)
+        downloads = QWidget(self)
+        root = QVBoxLayout(downloads)
 
-        self._controls = TopControls(central)
+        self._controls = TopControls(downloads)
         root.addWidget(self._controls)
 
         splitter = QSplitter(self)
@@ -110,7 +114,12 @@ class MainWindow(DropTargetMixin, QMainWindow):
         root.addWidget(splitter, 1)
 
         root.addWidget(self._build_status_row())
-        self.setCentralWidget(central)
+
+        self._tabs = QTabWidget(self)
+        self._tabs.addTab(downloads, "Загрузки")
+        self._converter = ConverterPanel(self._settings, self)
+        self._tabs.addTab(self._converter, "Конвертер")
+        self.setCentralWidget(self._tabs)
 
     def _build_menu(self) -> None:
         """Строка меню: настройки, тема, лог и справка."""
@@ -232,6 +241,16 @@ class MainWindow(DropTargetMixin, QMainWindow):
     def format_selector(self) -> FormatSelector:
         """Выбор формата сохранения."""
         return self._controls.format_selector
+
+    @property
+    def converter(self) -> ConverterPanel:
+        """Вкладка конвертера."""
+        return self._converter
+
+    @property
+    def tabs(self) -> QTabWidget:
+        """Переключатель вкладок окна."""
+        return self._tabs
 
     def row_for(self, job_id: str) -> JobRow | None:
         """Строка загрузки по идентификатору."""
@@ -432,6 +451,15 @@ class MainWindow(DropTargetMixin, QMainWindow):
         self._controls.link_text = url
         self._set_status("Ссылка вставлена")
 
+    def _accept_dropped_files(self, paths: list[Path]) -> None:
+        """Файлы, перетащенные в окно, попали в конвертер."""
+        added = self._converter.add_paths(paths)
+        self._tabs.setCurrentIndex(self._tabs.indexOf(self._converter))
+        if added:
+            self._set_status(f"Добавлено файлов: {added}")
+        else:
+            self._set_status("Подходящих файлов не найдено")
+
     def closeEvent(self, event: QCloseEvent) -> None:
         """Остановить загрузки перед закрытием окна.
 
@@ -443,3 +471,4 @@ class MainWindow(DropTargetMixin, QMainWindow):
     def shutdown(self) -> None:
         """Остановить все загрузки и дождаться потоков."""
         self._controller.shutdown()
+        self._converter.shutdown()

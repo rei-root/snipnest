@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPushButton,
+    QSlider,
     QVBoxLayout,
     QWidget,
 )
@@ -49,6 +50,7 @@ class SettingsDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.addWidget(self._build_appearance())
         layout.addWidget(self._build_downloads())
+        layout.addWidget(self._build_converter())
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, parent=self)
         close_button = buttons.button(QDialogButtonBox.StandardButton.Close)
@@ -129,6 +131,31 @@ class SettingsDialog(QDialog):
 
         return box
 
+    def _build_converter(self) -> QGroupBox:
+        """Раздел «Конвертер»: сколько файлов переводить одновременно."""
+        box = QGroupBox("Конвертер", self)
+        layout = QVBoxLayout(box)
+
+        row = QHBoxLayout()
+        row.addWidget(QLabel("Файлов одновременно:", box))
+        self.parallel_slider = QSlider(Qt.Orientation.Horizontal, box)
+        self.parallel_slider.setRange(1, 64)
+        self.parallel_slider.setValue(self._settings.converter_parallel)
+        self.parallel_slider.valueChanged.connect(self._on_parallel_changed)
+        row.addWidget(self.parallel_slider, 1)
+        self.parallel_label = QLabel("", box)
+        row.addWidget(self.parallel_label)
+        layout.addLayout(row)
+
+        hint = QLabel(
+            "Сколько файлов переводить одновременно: больше — быстрее, но компьютер "
+            "занят сильнее. По умолчанию — по числу ядер процессора.",
+            box,
+        )
+        hint.setWordWrap(True)
+        layout.addWidget(hint)
+        return box
+
     # -- действия ----------------------------------------------------------
 
     def refresh(self) -> None:
@@ -145,6 +172,14 @@ class SettingsDialog(QDialog):
         self.cookies_status.setText(self._settings.cookies_browser or self._settings.cookies_file)
         self.gallery_dl_edit.setText(self._settings.gallery_dl_path)
         self.yt_dlp_edit.setText(self._settings.yt_dlp_path)
+        self.parallel_slider.setValue(self._settings.converter_parallel)
+        self.parallel_label.setText(str(self._settings.converter_parallel))
+
+    def _on_parallel_changed(self, value: int) -> None:
+        """Сколько файлов переводить одновременно."""
+        self._settings.converter_parallel = value
+        self.parallel_label.setText(str(value))
+        self._actions.save()
 
     def _on_theme_selected(self, _index: int) -> None:
         """Выбрана тема: сообщаем окну."""

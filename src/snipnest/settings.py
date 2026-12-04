@@ -16,6 +16,7 @@ from .formats import DEFAULT_AUDIO_FORMAT, DEFAULT_IMAGE_FORMAT, DEFAULT_VIDEO_F
 
 __all__ = [
     "Settings",
+    "DEFAULT_CONVERTER_PARALLEL",
     "DEFAULT_DESTINATION",
     "DEFAULT_THEME",
     "KeyringStore",
@@ -30,6 +31,9 @@ DEFAULT_DESTINATION = Path.home() / "Изображения" / "Pinterest"
 
 #: Тема по умолчанию: пока владелец не выбрал, приложение следует системе.
 DEFAULT_THEME = "system"
+
+#: Сколько файлов конвертировать одновременно по умолчанию: по числу ядер.
+DEFAULT_CONVERTER_PARALLEL = max(1, os.cpu_count() or 1)
 
 CONFIG_DIR = Path.home() / ".config" / "snipnest"
 CONFIG_FILE = CONFIG_DIR / "settings.json"
@@ -105,6 +109,17 @@ class Settings:
         self.video_format: str = DEFAULT_VIDEO_FORMAT
         self.audio_format: str = DEFAULT_AUDIO_FORMAT
         self.theme: str = DEFAULT_THEME
+        self.converter_image_target: str = "jpeg"
+        self.converter_audio_target: str = "mp3"
+        self.converter_video_target: str = "mp4"
+        self.converter_quality: int = 90
+        self.converter_crf: int = 23
+        self.converter_audio_bitrate: int = 192
+        self.converter_scale_mode: str = "asis"
+        self.converter_scale_factor: float = 2.0
+        self.converter_scale_width: int = 1920
+        self.converter_output_dir: str = ""
+        self.converter_parallel: int = DEFAULT_CONVERTER_PARALLEL
         self.load()
 
     def load(self) -> None:
@@ -142,6 +157,47 @@ class Settings:
         theme = data.get("theme")
         if isinstance(theme, str) and theme:
             self.theme = theme
+        self._load_converter(data)
+
+    def _load_converter(self, data: dict[str, object]) -> None:
+        """Прочитать настройки конвертера.
+
+        Числа читаются осторожно: в конфиге может лежать строка или мусор —
+        такое значение настройку не ломает, а просто не применяется.
+        """
+        for name in (
+            "converter_image_target",
+            "converter_audio_target",
+            "converter_video_target",
+            "converter_scale_mode",
+            "converter_output_dir",
+        ):
+            value = data.get(name)
+            if isinstance(value, str) and value:
+                setattr(self, name, value)
+        for name, low, high in (
+            ("converter_quality", 1, 100),
+            ("converter_crf", 0, 51),
+            ("converter_audio_bitrate", 32, 320),
+            ("converter_scale_width", 16, 16384),
+            ("converter_parallel", 1, 64),
+        ):
+            value = data.get(name)
+            if isinstance(value, bool):
+                continue
+            if isinstance(value, int) and low <= value <= high:
+                setattr(self, name, value)
+            elif isinstance(value, str) and value.isdigit():
+                number = int(value)
+                if low <= number <= high:
+                    setattr(self, name, number)
+        factor = data.get("converter_scale_factor")
+        if (
+            isinstance(factor, (int, float))
+            and not isinstance(factor, bool)
+            and 1.0 <= float(factor) <= 10.0
+        ):
+            self.converter_scale_factor = float(factor)
 
     def save(self) -> None:
         """Записать настройки в конфиг."""
@@ -156,6 +212,17 @@ class Settings:
             "video_format": self.video_format,
             "audio_format": self.audio_format,
             "theme": self.theme,
+            "converter_image_target": self.converter_image_target,
+            "converter_audio_target": self.converter_audio_target,
+            "converter_video_target": self.converter_video_target,
+            "converter_quality": self.converter_quality,
+            "converter_crf": self.converter_crf,
+            "converter_audio_bitrate": self.converter_audio_bitrate,
+            "converter_scale_mode": self.converter_scale_mode,
+            "converter_scale_factor": self.converter_scale_factor,
+            "converter_scale_width": self.converter_scale_width,
+            "converter_output_dir": self.converter_output_dir,
+            "converter_parallel": self.converter_parallel,
         }
         self._config_path.write_text(
             json.dumps(data, ensure_ascii=False, indent=2) + "\n",
