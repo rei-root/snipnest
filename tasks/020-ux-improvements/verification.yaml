@@ -1,0 +1,46 @@
+task_id: 020-ux-improvements
+ts: '2026-12-04T18:54:29+00:00'
+layer1:
+  status: pass
+  items:
+  - id: AC1
+    verified: true
+layer2:
+  status: pass
+  uncovered: []
+  covered_by_layer_test:
+  - AC1
+  - R1
+  - R2
+  - R3
+  - R4
+  - R5
+  - R6
+  covered_by_oracle_only: []
+layer3:
+  status: pass
+  e2e_test_ids:
+  - T-ux-scenario
+pytest_result:
+  exit_code: 0
+  argv:
+  - /home/sato/Документы/snipnest/.delta/worktrees/0kevqqrpqy9z/snipnest/.venv/bin/python
+  - -m
+  - pytest
+  - -q
+  - --tb=no
+  - --no-header
+  - -p
+  - no:cacheprovider
+  - tests/unit/test_ux_wave1.py::test_процент_показан_рядом_со_счётчиком
+  - tests/unit/test_ux_wave1.py::test_без_процента_в_строке_только_счётчик
+  - tests/unit/test_ux_wave1.py::test_ссылки_делятся_по_пробелу_и_переводу_строки
+  - tests/unit/test_ux_wave1.py::test_пустой_текст_не_даёт_ссылок
+  - tests/unit/test_scope.py::test_приложение_локальное_и_однопользовательское
+  - tests/integration/test_ux_wave1.py::test_менеджер_с_выделением_получает_путь_до_файла
+  - tests/integration/test_ux_wave1.py::test_без_менеджера_открывается_папка_с_файлом
+  - tests/e2e/test_ux_wave1.py::test_сценарий_вставки_ссылок_и_разбора_списка
+  stdout_tail: '........                                                                 [100%]
+
+    '
+combined: accepted
