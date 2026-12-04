@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QCloseEvent
+from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -39,11 +39,13 @@ from .controller import JobController
 from .controls import TopControls
 from .converter_panel import ConverterPanel
 from .dnd import DropTargetMixin
+from .files import open_path
 from .format_selector import FormatSelector
 from .imaging import convert_image
+from .link_edit import split_links
 from .logarea import LogArea
 from .menus import AppMenuBar
-from .models import JobRow
+from .models import JobRow, plural_downloads
 from .panel import JobsPanel
 from .presenter import EventPresenter
 from .settings_actions import SettingsActions
@@ -94,6 +96,7 @@ class MainWindow(DropTargetMixin, QMainWindow):
         )
         self._update_format_choices("")
         self._menu.set_theme(Theme.parse(self._settings.theme))
+        self._build_shortcuts()
 
     # -- построение интерфейса --------------------------------------------
 
@@ -105,7 +108,15 @@ class MainWindow(DropTargetMixin, QMainWindow):
         root.addWidget(self._controls)
 
         splitter = QSplitter(self)
-        self._panel = JobsPanel(self._cancel_job, self._retry_job, splitter)
+        self._panel = JobsPanel(
+            self._cancel_job,
+            self._retry_job,
+            splitter,
+            on_cancel_all=self._cancel_all,
+            on_retry_failed=self._retry_failed,
+            on_open_folder=self._open_folder,
+            on_message=self._set_status,
+        )
         splitter.addWidget(self._panel)
         self._log = LogArea(splitter)
         splitter.addWidget(self._log)
@@ -116,6 +127,7 @@ class MainWindow(DropTargetMixin, QMainWindow):
         root.addWidget(self._build_status_row())
 
         self._tabs = QTabWidget(self)
+        self._downloads = downloads
         self._tabs.addTab(downloads, "Загрузки")
         self._converter = ConverterPanel(self._settings, self)
         self._tabs.addTab(self._converter, "Конвертер")
@@ -156,12 +168,32 @@ class MainWindow(DropTargetMixin, QMainWindow):
 
     def _connect_signals(self) -> None:
         self._controls.download_button.clicked.connect(self._on_download_clicked)
-        self._controls.link_edit.returnPressed.connect(self._on_download_clicked)
+        self._controls.link_edit.returnPressed.connect(self._on_link_returned)
+        self._controls.link_edit.links_pasted.connect(self._on_links_pasted)
         self._controls.choose_destination_button.clicked.connect(self._actions.choose_destination)
         self._log.toggle_button.toggled.connect(self._on_log_button_toggled)
         self._bridge.events_ready.connect(self._drain_events)
         self._controls.link_edit.textChanged.connect(self._on_link_changed)
         self._controls.format_selector.changed.connect(self._on_format_changed)
+
+    def _build_shortcuts(self) -> None:
+        """Горячие клавиши окна.
+
+        Контекст — окно: сочетания работают, где бы внутри окна ни стоял
+        фокус.
+        """
+        self._shortcuts: list[QShortcut] = []
+        for sequence, handler in (
+            (QKeySequence("Ctrl+Return"), self._on_download_clicked),
+            (QKeySequence("Ctrl+L"), self._focus_link_field),
+            (QKeySequence("Ctrl+O"), self._actions.choose_destination),
+            (QKeySequence("Ctrl+R"), self._retry_selected),
+            (QKeySequence("Esc"), self._on_escape),
+        ):
+            shortcut = QShortcut(sequence, self)
+            shortcut.setContext(Qt.ShortcutContext.WindowShortcut)
+            shortcut.activated.connect(handler)
+            self._shortcuts.append(shortcut)
 
     # -- тема ---------------------------------------------------------------
 
@@ -263,12 +295,43 @@ class MainWindow(DropTargetMixin, QMainWindow):
     # -- обработка пользователя --------------------------------------------
 
     def _on_download_clicked(self) -> None:
-        """Поставить ссылку в очередь и запустить загрузку."""
-        url = self._controls.link_text.strip()
-        if not url:
+        """Поставить ссылки из поля в очередь и запустить их."""
+        links = split_links(self._controls.link_text)
+        if not links:
             self._set_status("Введите ссылку")
             return
+        queued = self._queue_links(links)
+        if queued:
+            self._controls.link_text = ""
 
+    def _on_link_returned(self) -> None:
+        """Enter в поле ссылки — поставить ссылки в очередь.
+
+        Если поле уже пусто, значит ссылки ушли в очередь по Ctrl+Enter:
+        молча выходим, чтобы не перебить сообщение о постановке в очередь.
+        """
+        if not split_links(self._controls.link_text):
+            return
+        self._on_download_clicked()
+
+    def _on_links_pasted(self, links: list[str]) -> None:
+        """Вставлено сразу несколько ссылок — каждую в очередь."""
+        self._queue_links(links)
+
+    def _queue_links(self, links: list[str]) -> int:
+        """Поставить каждую ссылку в очередь. Вернуть, сколько поставили."""
+        queued = 0
+        for url in links:
+            if self._queue_one(url):
+                queued += 1
+        if queued > 1:
+            self._set_status(f"Добавлено {plural_downloads(queued)}")
+        elif queued == 1:
+            self._set_status(f"Загрузка поставлена в очередь: {links[0]}")
+        return queued
+
+    def _queue_one(self, url: str) -> bool:
+        """Поставить одну ссылку в очередь. False, если ссылка не годится."""
         source = self._registry.find(url)
         if source is None:
             self._set_status("Ссылка не распознана: поддерживаются Pinterest и YouTube")
@@ -277,20 +340,19 @@ class MainWindow(DropTargetMixin, QMainWindow):
                 f"Приложение не умеет работать со ссылкой:\n{url}\n"
                 "Поддерживаются ссылки Pinterest и YouTube.",
             )
-            return
+            return False
 
         missing = source.missing_binary_message(self._settings)
         if missing is not None:
             self._set_status(f"{source.binary.name} не найден")
             self._show_error("Бинарник не найден", missing)
-            return
+            return False
 
         job = self._build_job(self._next_job_id(), url, self.format_selector.selected_format())
         self._controller.add(job)
         self._panel.add_job(job)
-        self._controls.link_text = ""
-        self._set_status(f"Загрузка поставлена в очередь: {url}")
         self._controller.start(job)
+        return True
 
     # -- работа с загрузками ------------------------------------------------
 
@@ -324,13 +386,23 @@ class MainWindow(DropTargetMixin, QMainWindow):
         """Показать форматы для того, что в поле ссылки.
 
         Формат выбирают после того, как вставили и распознали ссылку: до
-        этого список неактивен.
+        этого список неактивен — и спин с причиной, чтобы гаснущий список
+        не выглядел поломкой.
         """
         url = text.strip()
         source = self._registry.find(url) if url else None
         is_video = source is not None and source.kind is SourceKind.YOUTUBE
         self._controls.format_selector.set_kind(FormatKind.VIDEO if is_video else FormatKind.IMAGE)
         self._controls.format_selector.setEnabled(source is not None)
+        self._controls.format_selector.set_reason(self._format_reason(url, source is not None))
+
+    def _format_reason(self, url: str, recognized: bool) -> str:
+        """Почему список форматов недоступен."""
+        if recognized:
+            return ""
+        if not url:
+            return "Сначала вставьте ссылку"
+        return "Ссылка не распознана: поддерживаются Pinterest и YouTube"
 
     def _on_format_changed(self) -> None:
         """Владелец сменил формат: запомним выбор."""
@@ -365,6 +437,56 @@ class MainWindow(DropTargetMixin, QMainWindow):
         if self._controller.retry(job_id):
             self._panel.update_row(job_id)
             self._set_status("Загрузка повторена")
+
+    def _cancel_all(self, job_ids: list[str]) -> None:
+        """Остановить все загрузки, которые ещё можно остановить."""
+        stopped = 0
+        for job_id in job_ids:
+            if self._controller.cancel(job_id):
+                self._panel.update_row(job_id)
+                stopped += 1
+        if stopped:
+            self._set_status(f"Остановлено загрузок: {stopped}")
+
+    def _retry_failed(self, job_ids: list[str]) -> None:
+        """Повторить упавшие и отменённые загрузки."""
+        repeated = 0
+        for job_id in job_ids:
+            if self._controller.retry(job_id):
+                self._panel.update_row(job_id)
+                repeated += 1
+        if repeated:
+            self._set_status(f"Повторено загрузок: {repeated}")
+
+    def _retry_selected(self) -> None:
+        """Повторить выбранную загрузку (Ctrl+R)."""
+        job_id = self._panel.selected_job_id()
+        if job_id is not None:
+            self._retry_job(job_id)
+
+    def _focus_link_field(self) -> None:
+        """Поставить фокус в поле ссылки и выделить его содержимое (Ctrl+L)."""
+        self._controls.link_edit.setFocus(Qt.FocusReason.ShortcutFocusReason)
+        self._controls.link_edit.selectAll()
+
+    def _on_escape(self) -> None:
+        """Esc: свернуть развёрнутый лог, иначе очистить поле ссылки.
+
+        Загрузку Esc не отменяет: отмена идёт кнопкой «Остановить» — одно
+        случайное нажатие не должно рвать идущую загрузку.
+        """
+        if self._log.expanded:
+            self._on_log_toggled(False)
+            return
+        self._controls.link_text = ""
+
+    def _open_folder(self, destination: str) -> None:
+        """Открыть папку сохранения."""
+        folder = destination or self._settings.destination
+        if not folder:
+            return
+        open_path(folder)
+        self._set_status(f"Открыта папка: {folder}")
 
     # -- вспомогательное ----------------------------------------------------
 
@@ -447,8 +569,15 @@ class MainWindow(DropTargetMixin, QMainWindow):
     # -- drag and drop ------------------------------------------------------
 
     def _accept_dropped_link(self, url: str) -> None:
-        """Ссылка, перетащенная из браузера, попала в поле."""
+        """Ссылка, перетащенная из браузера, попала в поле.
+
+        Окно переключается на вкладку «Загрузки» — иначе ссылка, брошенная на
+        вкладке «Конвертер», выглядит как «ничего не произошло».
+        """
+        self._tabs.setCurrentIndex(self._tabs.indexOf(self._downloads))
         self._controls.link_text = url
+        self._controls.link_edit.setFocus(Qt.FocusReason.OtherFocusReason)
+        self._controls.link_edit.selectAll()
         self._set_status("Ссылка вставлена")
 
     def _accept_dropped_files(self, paths: list[Path]) -> None:

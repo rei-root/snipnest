@@ -67,7 +67,7 @@ class AppMenuBar(QMenuBar):
         on_exit: Callable[[], None],
     ) -> None:
         """Меню «Файл»: настройки, компоненты, выход."""
-        menu = self.addMenu("Файл")
+        menu = self.addMenu("&Файл")
         self._add_action(menu, "Выбрать папку сохранения…", on_destination)
         self._add_action(menu, "Настройки…", on_settings)
         menu.addSeparator()
@@ -87,7 +87,7 @@ class AppMenuBar(QMenuBar):
         on_log_toggled: Callable[[bool], None],
     ) -> None:
         """Меню «Вид»: тема окраски и лог."""
-        menu = self.addMenu("Вид")
+        menu = self.addMenu("&Вид")
         theme_menu = menu.addMenu("Тема")
         group = QActionGroup(self)
         group.setExclusive(True)
@@ -107,7 +107,7 @@ class AppMenuBar(QMenuBar):
 
     def _build_help_menu(self, *, on_about: Callable[[], None]) -> None:
         """Меню «Справка»: о программе."""
-        menu = self.addMenu("Справка")
+        menu = self.addMenu("&Справка")
         self._add_action(menu, "О программе…", on_about)
 
     def _add_action(self, menu: QMenu, title: str, handler: Callable[[], None]) -> QAction:

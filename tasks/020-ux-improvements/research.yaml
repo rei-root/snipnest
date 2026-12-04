@@ -1,0 +1,222 @@
+entries:
+- id: SRC-1
+  phase: интервью
+  kind: api
+  title: 'Qt 6.12.0 — QLineEdit: вставка из буфера и перехват сочетаний'
+  findings: 'QLineEdit::paste() уходит в QWidgetTextControl::paste() — отдельного
+    крюка insertFromMimeData у QLineEdit нет (он есть у QAbstractSpinBox), поэтому
+    перехват вставки делается переопределением keyPressEvent: ловим Ctrl+V и Shift+Insert,
+    читаем QGuiApplication::clipboard().text() и решаем сами. Вставляемый текст кладётся
+    в поле как есть, перевод строки в нём не обрезается: значит «пять ссылок одной
+    строкой» — это пять ссылок в одном поле, а не одна обрезанная.'
+  url: https://raw.githubusercontent.com/qt/qtbase/v6.12.0/src/widgets/widgets/qlineedit.cpp
+  version: 6.12.0
+  currency_evidence: исходник qtbase по тегу v6.12.0 — ровно та версия, что стоит
+    в проекте (PySide6 6.12.0)
+  topics:
+  - QLineEdit::paste
+  - QLineEdit::keyPressEvent
+  - insertFromMimeData
+  - сочетания Ctrl+V и Shift+Insert
+  deprecated_apis: []
+  applies_to:
+  - package: PySide6
+    version: '6.12'
+  recorded_at: '2026-12-04T18:21:24+00:00'
+- id: SRC-2
+  phase: интервью
+  kind: api
+  title: Qt 6.12.0 — QShortcut и контексты сочетаний клавиш
+  findings: 'correctWidgetContext: при Qt.WindowShortcut сочетание срабатывает, пока
+    активен верхнеуровневый виджет владельца (окно), при Qt.WidgetShortcut — только
+    когда фокус у самого виджета, при Qt.WidgetWithChildrenShortcut — когда фокус
+    в его поддереве. Значит сочетания окна (Ctrl+Enter, Ctrl+L, Ctrl+O, Ctrl+R, Esc)
+    надо вешать на окно с контекстом WindowShortcut: тогда они работают независимо
+    от того, где внутри окна стоит фокус. Проверено на установленной сборке: QShortcut
+    и QKeySequence доступны в PySide6.QtGui, QKeySequence.StandardKey перечисляет
+    Open/Close/Quit — готовые сочетания для «папка сохранения» и «выход».'
+  url: https://raw.githubusercontent.com/qt/qtbase/v6.12.0/src/widgets/kernel/qshortcut_widgets.cpp
+  version: 6.12.0
+  currency_evidence: исходник qtbase по тегу v6.12.0; QShortcut в Qt 6 живёт в QtGui,
+    в PySide6 — PySide6.QtGui.QShortcut
+  topics:
+  - Qt.WindowShortcut
+  - Qt.WidgetShortcut
+  - Qt.WidgetWithChildrenShortcut
+  - QKeySequence
+  deprecated_apis: []
+  applies_to:
+  - package: PySide6
+    version: '6.12'
+  recorded_at: '2026-12-04T18:21:24+00:00'
+- id: SRC-3
+  phase: интервью
+  kind: capabilities
+  title: Свод возможностей платформы для волны 1 и решения по ним
+  findings: 'Проверено на установленной сборке PySide6 6.12.0: QDesktopServices.openUrl
+    с QUrl.fromLocalFile открывает файл и папку приложением по умолчанию; QGuiApplication.clipboard().setText
+    копирует путь; QTableWidget.setCellWidget умеет положить виджет в ячейку; QListWidget.itemDoubleClicked
+    и customContextMenuRequested дают двойной клик и контекстное меню без наследования;
+    QWidget.setToolTip объясняет отключённый контрол; QLabel с переключением видимости
+    даёт пустое состояние списка. Шесть возможностей владелец выбрал прямо в своём
+    списке улучшений, две отклонены как избыточные: полоса прогресса в ячейке (перерисовывается
+    на каждом событии и мешает читать счётчик) и запуск конкретного файлового менеджера
+    как единственный способ «показать в файловом менеджере».'
+  url: https://pypi.org/project/PySide6/
+  version: '6.12'
+  currency_evidence: 'PyPI: PySide6 6.12.1 вышел 1 декабря 2026, в проекте установлена
+    6.12.0 (uv.lock); обе — ветка 6.12, свежесть окна в 30 дней соблюдена'
+  topics:
+  - открытие файла и папки средствами системы
+  - буфер обмена
+  - сочетания клавиш и мнемоники
+  - контекстное меню и двойной клик
+  - подсказки отключённых контролов
+  - пустое состояние списка
+  deprecated_apis: []
+  applies_to:
+  - package: PySide6
+    version: '6.12'
+  capabilities:
+  - id: C-1
+    name: 'Перехват вставки в поле ссылки: QLineEdit.keyPressEvent плюс буфер обмена'
+    decision: нужно
+    rationale: без крюка вставки список ссылок из буфера обрезается до одной — ровно
+      та беда, которую владелец описал
+  - id: C-2
+    name: 'Открытие файла и папки: QDesktopServices.openUrl с QUrl.fromLocalFile'
+    decision: нужно
+    rationale: приложение ни разу не открывало результат — владельцу некуда посмотреть
+      скачанное
+  - id: C-3
+    name: 'Копирование пути: QGuiApplication.clipboard().setText'
+    decision: нужно
+    rationale: пункт контекстного меню «Копировать путь» без буфера обмена не делается
+  - id: C-4
+    name: 'Показ файла в файловом менеджере: запуск менеджера с выбором файла, иначе
+      открытие папки'
+    decision: нужно
+    rationale: Qt не умеет «показать в менеджере» сам; перебор известных менеджеров
+      с откатом на открытие папки — единственный способ без новых зависимостей
+  - id: C-5
+    name: 'Горячие клавиши окна: QShortcut с контекстом Qt.WindowShortcut'
+    decision: нужно
+    rationale: в проекте QShortcut нет ни разу, а сочетаниями владелец пользуется
+      каждый день
+  - id: C-6
+    name: 'Мнемоники в меню: амперсанд в заголовке пункта'
+    decision: нужно
+    rationale: владелец просил «Файл(&Ф)» и далее — пункты меню без этого не читаются
+      с клавиатуры
+  - id: C-7
+    name: 'Полоса прогресса в ячейке таблицы: QTableWidget.setCellWidget с QProgressBar'
+    decision: не_нужно
+    rationale: полоса в ячейке перерисовывается на каждом событии прогресса и мигает;
+      процент числом рядом со счётчиком даёт то же самое спокойнее
+  - id: C-8
+    name: 'Контекстное меню списка файлов: QListWidget.customContextMenuRequested'
+    decision: нужно
+    rationale: пункт «Открыть», «Показать в файловом менеджере», «Копировать путь»
+      — это контекстное меню
+  - id: C-9
+    name: 'Двойной клик по файлу: QListWidget.itemDoubleClicked'
+    decision: нужно
+    rationale: 'владелец прямо просит: двойной клик по файлу открывает его'
+  - id: C-10
+    name: 'Объяснение отключённого контрола: QWidget.setToolTip и подпись рядом'
+    decision: нужно
+    rationale: гаснущий список форматов без причины выглядит как поломка
+  - id: C-11
+    name: 'Пустое состояние списка загрузок: QLabel, видимость по числу строк'
+    decision: нужно
+    rationale: пустая таблица без единого слова не говорит владельцу, что делать дальше
+  recorded_at: '2026-12-04T18:21:24+00:00'
+- id: SRC-4
+  phase: код
+  kind: api
+  title: 'Qt 6.12.0 — QDesktopServices: открыть файл или папку средствами системы'
+  findings: 'openUrl возвращает bool: true — система приняла запрос открыть. Для URL
+    со схемой file (то есть QUrl.fromLocalFile) открывается подходящее приложение,
+    а не браузер; открывается именно локальный документ — так открывается и папка.
+    Класс ссылается на QSystemTrayIcon, QProcess и QStandardPaths как на соседние
+    средства того же слоя: ими воспользуются волна 2 (уведомление о завершении) и
+    пункт «Показать в файловом менеджере».'
+  url: https://raw.githubusercontent.com/qt/qtbase/v6.12.0/src/gui/util/qdesktopservices.cpp
+  version: 6.12.0
+  currency_evidence: исходник qtbase по тегу v6.12.0 — версия, что стоит в проекте
+    (PySide6 6.12.0)
+  topics:
+  - QDesktopServices.openUrl
+  - QUrl.fromLocalFile
+  - локальный файл открывается приложением, а не браузером
+  deprecated_apis: []
+  applies_to:
+  - package: PySide6
+    version: '6.12'
+  recorded_at: '2026-12-04T18:48:19+00:00'
+- id: SRC-5
+  phase: код
+  kind: api
+  title: 'Qt 6.12.0 — QAction: мнемоники, текст и контекст сочетания'
+  findings: 'Документация QAction прямо говорит: «Certain UI elements, such as menus
+    or buttons, can use & in front of a character to automatically create a mnemonic»,
+    а видимый текст — очищенная версия («&Menu Option...» → «Menu Option»). Значит
+    «&Файл» даёт подчёркнутую Ф и подпись «Файл» без скобок, а «Файл(&Ф)» — подпись
+    «Файл(Ф)», которую владелец в задании не просил. Контекст сочетания по умолчанию
+    — WindowShortcut, то есть сочетание пункта меню работает в своём окне.'
+  url: https://raw.githubusercontent.com/qt/qtbase/v6.12.0/src/gui/kernel/qaction.cpp
+  version: 6.12.0
+  currency_evidence: исходник qtbase по тегу v6.12.0; QAction живёт в QtGui начиная
+    с Qt 6 — в PySide6 это PySide6.QtGui.QAction
+  topics:
+  - мнемоника через амперсанд
+  - видимый текст без амперсанда
+  - QAction::shortcutContext по умолчанию WindowShortcut
+  deprecated_apis: []
+  applies_to:
+  - package: PySide6
+    version: '6.12'
+  recorded_at: '2026-12-04T18:48:19+00:00'
+- id: SRC-6
+  phase: код
+  kind: capabilities
+  title: Свод возможностей платформы, взятых в кодовой фазе волны 1
+  findings: 'Проверено на установленной сборке PySide6 6.12.0: у QListWidgetItem есть
+    роль UserRole для хранения полного пути, сигналы itemDoubleClicked и customContextMenuRequested
+    отдают элемент и точку, из которых получается меню; QGuiApplication.clipboard().setText
+    кладёт текст в буфер обмена; QProcess.startDetached запускает программу и не ждёт
+    её. Значит все действия из волны 1 делаются средствами Qt: ни одной новой зависимости.'
+  url: https://pypi.org/project/PySide6/
+  version: '6.12'
+  currency_evidence: 'PyPI: PySide6 6.12.1 вышел 1 декабря 2026, в проекте стоит 6.12.0;
+    обе — ветка 6.12, окно свежести в 30 дней соблюдено'
+  topics:
+  - список элементов и его данные
+  - сигналы двойного клика и контекстного меню
+  - буфер обмена
+  - запуск программы без ожидания
+  deprecated_apis: []
+  applies_to:
+  - package: PySide6
+    version: '6.12'
+  capabilities:
+  - id: C-12
+    name: Полный путь файла в данных элемента списка (Qt.ItemDataRole.UserRole)
+    decision: нужно
+    rationale: список показывает имена, а открыть и скопировать путь надо по полному
+  - id: C-13
+    name: 'Меню файла через QMenu и QAction: «Открыть», «Показать в файловом менеджере»,
+      «Копировать путь»'
+    decision: нужно
+    rationale: три действия над файлом — это контекстное меню, а не три кнопки под
+      списком
+  - id: C-14
+    name: Копирование пути в буфер обмена средствами Qt
+    decision: нужно
+    rationale: буфер обмена — единственный способ отдать путь владельцу без диалога
+  - id: C-15
+    name: 'Показ файла в файловом менеджере: запуск известных менеджеров с ключом
+      выделения'
+    decision: нужно
+    rationale: Qt не умеет этого сам, а без файла открыть результат нечем
+  recorded_at: '2026-12-04T18:48:19+00:00'

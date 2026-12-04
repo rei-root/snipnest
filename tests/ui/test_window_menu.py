@@ -39,9 +39,12 @@ def window(qtbot, settings: Settings) -> MainWindow:
 
 
 def _menu(window: MainWindow, title: str) -> QMenu:
-    """Меню строки меню окна по названию."""
+    """Меню строки меню окна по названию.
+
+    Название сверяется без мнемоники: «Файл(&Ф)» на экране — это «Файл».
+    """
     for action in window.menuBar().actions():
-        if action.text() == title:
+        if action.text().replace("&", "") == title:
             menu = action.menu()
             assert menu is not None, f"у меню «{title}» нет подменю"
             return menu
@@ -54,7 +57,8 @@ def _texts(menu: QMenu) -> list[str]:
 
 
 def test_в_окне_есть_строка_меню(window: MainWindow) -> None:
-    assert [action.text() for action in window.menuBar().actions()] == [
+    titles = [action.text().replace("&", "") for action in window.menuBar().actions()]
+    assert titles == [
         "Файл",
         "Вид",
         "Справка",

@@ -18,7 +18,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLabel,
-    QListWidget,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
@@ -26,7 +25,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..jobs import DownloadJob
+from ..jobs import DownloadJob, JobState
+from .files_list import FilesList
 from .models import JobRow
 
 __all__ = ["JobsPanel"]
@@ -35,6 +35,9 @@ _COLUMNS = ("Ссылка", "Состояние", "Прогресс", "Скор�
 
 #: Длительность появления новой строки.
 ROW_FADE_DURATION_MS = 180
+
+#: Подсказка на пустой вкладке: что делать дальше.
+EMPTY_HINT = "Пока пусто: вставьте или перетащите ссылку — здесь появится список загрузок."
 
 
 class _RowFade(QObject):
@@ -70,16 +73,29 @@ class JobsPanel(QWidget):
         on_cancel: Callable[[str], None],
         on_retry: Callable[[str], None],
         parent: QWidget | None = None,
+        *,
+        on_cancel_all: Callable[[list[str]], None] | None = None,
+        on_retry_failed: Callable[[list[str]], None] | None = None,
+        on_open_folder: Callable[[str], None] | None = None,
+        on_message: Callable[[str], None] | None = None,
     ) -> None:
         super().__init__(parent)
         self._on_cancel = on_cancel
         self._on_retry = on_retry
+        self._on_cancel_all = on_cancel_all or (lambda job_ids: None)
+        self._on_retry_failed = on_retry_failed or (lambda job_ids: None)
+        self._on_open_folder = on_open_folder or (lambda folder: None)
+        self._on_message = on_message or (lambda text: None)
         self._rows: dict[str, JobRow] = {}
         self._order: list[str] = []
         self._jobs: dict[str, DownloadJob] = {}
         self._fades: dict[str, _RowFade] = {}
 
         layout = QVBoxLayout(self)
+
+        self._empty_hint = QLabel(EMPTY_HINT, self)
+        self._empty_hint.setWordWrap(True)
+        layout.addWidget(self._empty_hint)
 
         self._table = QTableWidget(0, len(_COLUMNS), self)
         self._table.setHorizontalHeaderLabels(_COLUMNS)
@@ -98,15 +114,23 @@ class JobsPanel(QWidget):
         self._cancel_button.clicked.connect(self._cancel_selected)
         self._retry_button = QPushButton("Повторить", self)
         self._retry_button.clicked.connect(self._retry_selected)
+        self._cancel_all_button = QPushButton("Остановить все", self)
+        self._cancel_all_button.clicked.connect(self._cancel_all)
+        self._retry_failed_button = QPushButton("Повторить неудачные", self)
+        self._retry_failed_button.clicked.connect(self._retry_failed)
+        self._remove_done_button = QPushButton("Убрать завершённые", self)
+        self._remove_done_button.clicked.connect(self._remove_done)
         buttons.addWidget(self._cancel_button)
         buttons.addWidget(self._retry_button)
+        buttons.addWidget(self._cancel_all_button)
+        buttons.addWidget(self._retry_failed_button)
+        buttons.addWidget(self._remove_done_button)
         buttons.addStretch(1)
         layout.addLayout(buttons)
 
-        layout.addWidget(QLabel("Файлы выбранной загрузки:", self))
-        self._files_list = QListWidget(self)
-        self._files_list.setMinimumHeight(90)
-        layout.addWidget(self._files_list)
+        self._files = FilesList(self)
+        self._files.open_folder_button.clicked.connect(self._open_folder)
+        layout.addWidget(self._files)
 
     @property
     def row_count(self) -> int:
@@ -133,6 +157,7 @@ class JobsPanel(QWidget):
         self._table.insertRow(self._table.rowCount())
         self._render_row(job.job_id)
         self._start_row_fade(job.job_id)
+        self._refresh_empty_hint()
 
     def row_opacity(self, job_id: str) -> float:
         """Насколько проявилась строка загрузки: от нуля до единицы."""
@@ -181,7 +206,59 @@ class JobsPanel(QWidget):
 
     def selected_file_names(self) -> list[str]:
         """Имена файлов выбранной загрузки."""
-        return [self._files_list.item(i).text() for i in range(self._files_list.count())]
+        return self._files.file_names()
+
+    def remove_jobs(self, job_ids: list[str]) -> int:
+        """Убрать строки загрузок из списка. Вернуть, сколько убрано."""
+        removed = 0
+        for job_id in job_ids:
+            if job_id not in self._order:
+                continue
+            index = self._order.index(job_id)
+            self._table.removeRow(index)
+            del self._order[index]
+            self._rows.pop(job_id, None)
+            self._jobs.pop(job_id, None)
+            fade = self._fades.pop(job_id, None)
+            if fade is not None:
+                fade.deleteLater()
+            removed += 1
+        if removed:
+            self._refresh_empty_hint()
+            self._update_list_buttons()
+        return removed
+
+    def done_job_ids(self) -> list[str]:
+        """Загрузки, которые завершились: их можно убрать из списка."""
+        return [job_id for job_id in self._order if self._job_state(job_id) is JobState.DONE]
+
+    def cancellable_job_ids(self) -> list[str]:
+        """Загрузки, которые ещё можно остановить."""
+        return [job_id for job_id in self._order if self._can(job_id, "can_cancel")]
+
+    def retryable_job_ids(self) -> list[str]:
+        """Загрузки, которые можно повторить: упавшие и отменённые."""
+        return [job_id for job_id in self._order if self._can(job_id, "can_retry")]
+
+    def selected_destination(self) -> str:
+        """Папка сохранения выбранной загрузки."""
+        job_id = self.selected_job_id()
+        if job_id is None:
+            return ""
+        row = self._rows.get(job_id)
+        return row.destination if row is not None else ""
+
+    def _job_state(self, job_id: str) -> JobState | None:
+        """Состояние загрузки по её идентификатору."""
+        job = self._jobs.get(job_id)
+        return job.state if job is not None else None
+
+    def _can(self, job_id: str, right: str) -> bool:
+        """Есть ли у загрузки право на действие."""
+        job = self._jobs.get(job_id)
+        if job is None:
+            return False
+        return bool(getattr(job, right)())
 
     def _render_row(self, job_id: str) -> None:
         row = self._rows[job_id]
@@ -189,7 +266,7 @@ class JobsPanel(QWidget):
         values = (
             row.url,
             row.state_label,
-            row.progress_label,
+            row.progress_cell_label,
             row.speed_label,
             str(len(row.files)),
             row.result_label,
@@ -203,6 +280,7 @@ class JobsPanel(QWidget):
             item.setToolTip(row.summary())
         self._table.resizeRowsToContents()
         self._update_buttons(row)
+        self._update_list_buttons()
         if self.selected_job_id() == job_id:
             self._refresh_files()
 
@@ -213,17 +291,31 @@ class JobsPanel(QWidget):
         self._cancel_button.setEnabled(can_cancel)
         self._retry_button.setEnabled(can_retry)
 
+    def _update_list_buttons(self) -> None:
+        """Обновить кнопки, которые действуют на весь список."""
+        done = len(self.done_job_ids())
+        self._cancel_all_button.setEnabled(bool(self.cancellable_job_ids()))
+        self._retry_failed_button.setEnabled(bool(self.retryable_job_ids()))
+        self._remove_done_button.setEnabled(done > 0)
+        self._remove_done_button.setText(
+            f"Убрать завершённые ({done})" if done else "Убрать завершённые"
+        )
+
+    def _refresh_empty_hint(self) -> None:
+        """Показать подсказку, пока загрузок нет."""
+        self._empty_hint.setVisible(not self._order)
+
     def _refresh_files(self) -> None:
         """Показать файлы выбранной загрузки."""
-        self._files_list.clear()
         job_id = self.selected_job_id()
         if job_id is None:
+            self._files.set_files([])
             return
         row = self._rows.get(job_id)
         if row is None:
+            self._files.set_files([])
             return
-        for name in row.file_names:
-            self._files_list.addItem(name)
+        self._files.set_files(row.files)
 
     def _cancel_selected(self) -> None:
         job_id = self.selected_job_id()
@@ -234,3 +326,31 @@ class JobsPanel(QWidget):
         job_id = self.selected_job_id()
         if job_id is not None:
             self._on_retry(job_id)
+
+    def _cancel_all(self) -> None:
+        """Остановить все загрузки, которые ещё можно остановить."""
+        job_ids = self.cancellable_job_ids()
+        if not job_ids:
+            return
+        self._on_cancel_all(job_ids)
+        self._update_list_buttons()
+
+    def _retry_failed(self) -> None:
+        """Повторить упавшие и отменённые загрузки."""
+        job_ids = self.retryable_job_ids()
+        if not job_ids:
+            return
+        self._on_retry_failed(job_ids)
+        self._update_list_buttons()
+
+    def _remove_done(self) -> None:
+        """Убрать из списка завершённые загрузки."""
+        job_ids = self.done_job_ids()
+        if not job_ids:
+            return
+        removed = self.remove_jobs(job_ids)
+        self._on_message(f"Убрано завершённых загрузок: {removed}")
+
+    def _open_folder(self) -> None:
+        """Открыть папку сохранения выбранной загрузки."""
+        self._on_open_folder(self.selected_destination())

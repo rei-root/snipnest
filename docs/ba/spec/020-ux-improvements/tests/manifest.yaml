@@ -1,0 +1,55 @@
+tests:
+- id: T-ux-percent
+  layer: unit
+  covers:
+  - R3
+  - R4
+  file: tests/unit/test_ux_wave1.py
+  fn: test_процент_показан_рядом_со_счётчиком
+- id: T-ux-percent-absent
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_ux_wave1.py
+  fn: test_без_процента_в_строке_только_счётчик
+- id: T-ux-split-links
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_ux_wave1.py
+  fn: test_ссылки_делятся_по_пробелу_и_переводу_строки
+- id: T-ux-empty-links
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_ux_wave1.py
+  fn: test_пустой_текст_не_даёт_ссылок
+- id: T-ux-scope-local
+  layer: unit
+  covers:
+  - R1
+  - R2
+  - R6
+  file: tests/unit/test_scope.py
+  fn: test_приложение_локальное_и_однопользовательское
+- id: T-ux-reveal-manager
+  layer: integration
+  covers:
+  - R3
+  file: tests/integration/test_ux_wave1.py
+  fn: test_менеджер_с_выделением_получает_путь_до_файла
+- id: T-ux-reveal-fallback
+  layer: integration
+  covers:
+  - R4
+  file: tests/integration/test_ux_wave1.py
+  fn: test_без_менеджера_открывается_папка_с_файлом
+- id: T-ux-scenario
+  layer: e2e
+  covers:
+  - R3
+  - R4
+  - R5
+  - AC1
+  file: tests/e2e/test_ux_wave1.py
+  fn: test_сценарий_вставки_ссылок_и_разбора_списка

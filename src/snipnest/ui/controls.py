@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 
 from ..branding import symbolic_icon
 from .format_selector import FormatSelector
+from .link_edit import LinkEdit
 
 __all__ = ["TopControls"]
 
@@ -66,7 +67,7 @@ class TopControls(QWidget):
         layout = QVBoxLayout(box)
         layout.setContentsMargins(0, 0, 0, 0)
 
-        self.link_edit = QLineEdit(box)
+        self.link_edit = LinkEdit(box)
         self.link_edit.setPlaceholderText(
             "Ссылка на Pinterest или видео YouTube (можно перетащить из браузера)"
         )

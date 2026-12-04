@@ -1,0 +1,457 @@
+task_id: 020-ux-improvements
+oracle:
+  path: bin/check-ux-wave1.sh
+  command: bash bin/check-ux-wave1.sh
+  sha256: 8cadbcc7c2de7a757532c3c693a05b05bdf939deca230fd344239497998c068a
+  recorded_at: '2026-12-04T18:52:31+00:00'
+red_output: "FF..FFF.FFFFFFFFFFFF.FFFFF...F                                      \
+  \     [100%]\n=================================== FAILURES ===================================\n\
+  E   AttributeError: 'JobRow' object has no attribute 'progress_cell_label'. Did\
+  \ you mean: 'progress_label'?\n/tmp/snipnest-red/tests/unit/test_ux_wave1.py:24:\
+  \ AttributeError: 'JobRow' object has no attribute 'progress_cell_label'. Did you\
+  \ mean: 'progress_label'?\nE   AttributeError: 'JobRow' object has no attribute\
+  \ 'progress_cell_label'. Did you mean: 'progress_label'?\n/tmp/snipnest-red/tests/unit/test_ux_wave1.py:33:\
+  \ AttributeError: 'JobRow' object has no attribute 'progress_cell_label'. Did you\
+  \ mean: 'progress_label'?\nE   AssertionError: assert '45%' in 'скачано 0 из 1'\n\
+  /tmp/snipnest-red/tests/ui/test_ux_wave1.py:106: AssertionError: assert '45%' in\
+  \ 'скачано 0 из 1'\nE   assert 0 == 3\n     +  where 0 = len([])\n     +    where\
+  \ [] = job_ids()\n     +      where job_ids = <snipnest.ui.window.MainWindow(0x2f445800)\
+  \ at 0x7f76b9709c00>.job_ids\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:122: assert\
+  \ 0 == 3\nE   AssertionError: assert 1 == 3\n     +  where 1 = len(['job-1'])\n\
+  \     +    where ['job-1'] = job_ids()\n     +      where job_ids = <snipnest.ui.window.MainWindow(0x2f580820)\
+  \ at 0x7f76bbc66a40>.job_ids\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:136: AssertionError:\
+  \ assert 1 == 3\nE   assert 1 == 0\n     +  where 1 = <built-in method currentIndex\
+  \ of PySide6.QtWidgets.QTabWidget object at 0x7f76b9780b00>()\n     +    where <built-in\
+  \ method currentIndex of PySide6.QtWidgets.QTabWidget object at 0x7f76b9780b00>\
+  \ = <PySide6.QtWidgets.QTabWidget(0x30403af0) at 0x7f76b9780b00>.currentIndex\n\
+  \     +      where <PySide6.QtWidgets.QTabWidget(0x30403af0) at 0x7f76b9780b00>\
+  \ = <snipnest.ui.window.MainWindow(0x30362ae0) at 0x7f76b9773380>.tabs\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:172:\
+  \ assert 1 == 0\nE   AttributeError: 'JobsPanel' object has no attribute '_cancel_all_button'.\
+  \ Did you mean: '_cancel_button'?\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:188:\
+  \ AttributeError: 'JobsPanel' object has no attribute '_cancel_all_button'. Did\
+  \ you mean: '_cancel_button'?\nE   AttributeError: 'JobsPanel' object has no attribute\
+  \ '_retry_failed_button'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:202: AttributeError:\
+  \ 'JobsPanel' object has no attribute '_retry_failed_button'\nE   AttributeError:\
+  \ 'JobsPanel' object has no attribute '_remove_done_button'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:217:\
+  \ AttributeError: 'JobsPanel' object has no attribute '_remove_done_button'\nE \
+  \  AttributeError: 'JobsPanel' object has no attribute '_remove_done_button'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:229:\
+  \ AttributeError: 'JobsPanel' object has no attribute '_remove_done_button'\nE \
+  \  AttributeError: 'JobsPanel' object has no attribute '_empty_hint'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:237:\
+  \ AttributeError: 'JobsPanel' object has no attribute '_empty_hint'\nE   AttributeError:\
+  \ 'JobsPanel' object has no attribute '_empty_hint'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:245:\
+  \ AttributeError: 'JobsPanel' object has no attribute '_empty_hint'\nE   AttributeError:\
+  \ 'MainWindow' object has no attribute '_shortcuts'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:253:\
+  \ AttributeError: 'MainWindow' object has no attribute '_shortcuts'\nE   AttributeError:\
+  \ 'MainWindow' object has no attribute '_on_escape'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:262:\
+  \ AttributeError: 'MainWindow' object has no attribute '_on_escape'\nE   AttributeError:\
+  \ 'MainWindow' object has no attribute '_on_escape'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:273:\
+  \ AttributeError: 'MainWindow' object has no attribute '_on_escape'\nE   assert\
+  \ False\n     +  where False = all(<generator object test_в_меню_есть_мнемоники.<locals>.<genexpr>\
+  \ at 0x7f76a3f20380>)\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:282: assert False\n\
+  E   AssertionError: assert 'Сначала вставьте ссылку' in ''\n     +  where '' = <built-in\
+  \ method toolTip of FormatSelector object at 0x7f76a3f1b500>()\n     +    where\
+  \ <built-in method toolTip of FormatSelector object at 0x7f76a3f1b500> = <snipnest.ui.format_selector.FormatSelector(0x32840eb0)\
+  \ at 0x7f76a3f1b500>.toolTip\n     +      where <snipnest.ui.format_selector.FormatSelector(0x32840eb0)\
+  \ at 0x7f76a3f1b500> = <snipnest.ui.window.MainWindow(0x327f2a40) at 0x7f76a3f1a9c0>.format_selector\n\
+  /tmp/snipnest-red/tests/ui/test_ux_wave1.py:291: AssertionError: assert 'Сначала\
+  \ вставьте ссылку' in ''\nE   AssertionError: assert 'только звук' in ''\n     +\
+  \  where '' = <built-in method toolTip of PySide6.QtWidgets.QComboBox object at\
+  \ 0x7f76b97a7740>()\n     +    where <built-in method toolTip of PySide6.QtWidgets.QComboBox\
+  \ object at 0x7f76b97a7740> = <PySide6.QtWidgets.QComboBox(0x32ef8a80) at 0x7f76b97a7740>.toolTip\n\
+  \     +      where <PySide6.QtWidgets.QComboBox(0x32ef8a80) at 0x7f76b97a7740> =\
+  \ <snipnest.ui.format_selector.FormatSelector(0x30e4bbd0) at 0x7f76b97a7cc0>._audio_combo\n\
+  /tmp/snipnest-red/tests/ui/test_ux_wave1.py:312: AssertionError: assert 'только\
+  \ звук' in ''\nE   AttributeError: 'JobsPanel' object has no attribute '_files'.\
+  \ Did you mean: '_fades'?\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:342: AttributeError:\
+  \ 'JobsPanel' object has no attribute '_files'. Did you mean: '_fades'?\nE   AttributeError:\
+  \ 'JobsPanel' object has no attribute '_files'. Did you mean: '_fades'?\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:360:\
+  \ AttributeError: 'JobsPanel' object has no attribute '_files'. Did you mean: '_fades'?\n\
+  E   AttributeError: 'JobsPanel' object has no attribute '_files'. Did you mean:\
+  \ '_fades'?\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:367: AttributeError: 'JobsPanel'\
+  \ object has no attribute '_files'. Did you mean: '_fades'?\nE   AttributeError:\
+  \ module 'snipnest.ui.window' has no attribute 'open_path'\n\nThe above exception\
+  \ was the direct cause of the following exception:\nE   AttributeError: 'module'\
+  \ object at snipnest.ui.window has no attribute 'open_path'\n/tmp/snipnest-red/.venv/lib/python3.12/site-packages/_pytest/monkeypatch.py:97:\
+  \ AttributeError: 'module' object at snipnest.ui.window has no attribute 'open_path'\n\
+  E   assert 0 == 3\n     +  where 0 = len([])\n     +    where [] = job_ids()\n \
+  \    +      where job_ids = <snipnest.ui.window.MainWindow(0x34299af0) at 0x7f76a3ffbe80>.job_ids\n\
+  /tmp/snipnest-red/tests/e2e/test_ux_wave1.py:105: assert 0 == 3\n===========================\
+  \ short test summary info ============================\nFAILED tests/unit/test_ux_wave1.py::test_процент_показан_рядом_со_счётчиком\n\
+  FAILED tests/unit/test_ux_wave1.py::test_без_процента_в_строке_только_счётчик\n\
+  FAILED tests/ui/test_ux_wave1.py::test_в_строке_виден_процент_рядом_со_счётчиком\n\
+  FAILED tests/ui/test_ux_wave1.py::test_вставка_трёх_ссылок_создаёт_три_строки\n\
+  FAILED tests/ui/test_ux_wave1.py::test_ctrl_enter_ставит_все_ссылки_из_поля\nFAILED\
+  \ tests/ui/test_ux_wave1.py::test_перетаскивание_ссылки_переключает_на_загрузки\n\
+  FAILED tests/ui/test_ux_wave1.py::test_остановить_все_останавливает_идущие - ...\n\
+  FAILED tests/ui/test_ux_wave1.py::test_повторить_неудачные_повторяет_упавшие\nFAILED\
+  \ tests/ui/test_ux_wave1.py::test_убрать_завершённые_чистит_только_завершённые\n\
+  FAILED tests/ui/test_ux_wave1.py::test_в_подписи_кнопки_видно_сколько_завершённых\n\
+  FAILED tests/ui/test_ux_wave1.py::test_на_пустой_вкладке_видна_подсказка - At...\n\
+  FAILED tests/ui/test_ux_wave1.py::test_подсказка_прячется_когда_есть_загрузки\n\
+  FAILED tests/ui/test_ux_wave1.py::test_горячие_клавиши_окна_объявлены - Attri...\n\
+  FAILED tests/ui/test_ux_wave1.py::test_esc_сворачивает_лог - AttributeError: ...\n\
+  FAILED tests/ui/test_ux_wave1.py::test_esc_очищает_поле_когда_лог_свёрнут - A...\n\
+  FAILED tests/ui/test_ux_wave1.py::test_в_меню_есть_мнемоники - assert False\nFAILED\
+  \ tests/ui/test_ux_wave1.py::test_отключённый_список_форматов_объяснён\nFAILED tests/ui/test_ux_wave1.py::test_формат_звука_объяснён\
+  \ - AssertionError...\nFAILED tests/ui/test_ux_wave1.py::test_у_файла_есть_контекстное_меню\
+  \ - Attrib...\nFAILED tests/ui/test_ux_wave1.py::test_двойной_клик_по_файлу_открывает_его\
+  \ - ...\nFAILED tests/ui/test_ux_wave1.py::test_копирование_пути_кладёт_путь_в_буфер\n\
+  FAILED tests/ui/test_ux_wave1.py::test_кнопка_открыть_папку_открывает_папку_сохранения\n\
+  FAILED tests/e2e/test_ux_wave1.py::test_сценарий_вставки_ссылок_и_разбора_списка\n\
+  КРИТЕРИЙ НЕ ВЫПОЛНЕН: волна 1 улучшений работает — тесты задачи не зелёные\n............................F......................F....................\
+  \ [ 14%]\n........................................................................\
+  \ [ 28%]\n.........FFF.FFFFFFFFFFFF.FFFFF.........................................\
+  \ [ 42%]\n........................................................................\
+  \ [ 56%]\n........................................................................\
+  \ [ 70%]\n........................................................................\
+  \ [ 84%]\n...................................FF...................................\
+  \ [ 98%]\n.......                                                              \
+  \    [100%]\n=================================== FAILURES ===================================\n\
+  E   assert 0 == 3\n     +  where 0 = len([])\n     +    where [] = job_ids()\n \
+  \    +      where job_ids = <snipnest.ui.window.MainWindow(0x1abf5fc0) at 0x7fee3fe32840>.job_ids\n\
+  /tmp/snipnest-red/tests/e2e/test_ux_wave1.py:105: assert 0 == 3\nE   subprocess.CalledProcessError:\
+  \ Command '['git', 'remote', 'get-url', 'origin']' returned non-zero exit status\
+  \ 128.\n/home/sato/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/subprocess.py:571:\
+  \ subprocess.CalledProcessError: Command '['git', 'remote', 'get-url', 'origin']'\
+  \ returned non-zero exit status 128.\nE   AssertionError: assert '45%' in 'скачано\
+  \ 0 из 1'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:106: AssertionError: assert\
+  \ '45%' in 'скачано 0 из 1'\nE   assert 0 == 3\n     +  where 0 = len([])\n    \
+  \ +    where [] = job_ids()\n     +      where job_ids = <snipnest.ui.window.MainWindow(0x1b4ffcc0)\
+  \ at 0x7fee3fd8a200>.job_ids\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:122: assert\
+  \ 0 == 3\nE   AssertionError: assert 1 == 3\n     +  where 1 = len(['job-1'])\n\
+  \     +    where ['job-1'] = job_ids()\n     +      where job_ids = <snipnest.ui.window.MainWindow(0x1b7eb1b0)\
+  \ at 0x7fee56dc2400>.job_ids\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:136: AssertionError:\
+  \ assert 1 == 3\nE   assert 1 == 0\n     +  where 1 = <built-in method currentIndex\
+  \ of PySide6.QtWidgets.QTabWidget object at 0x7fee3cfe7580>()\n     +    where <built-in\
+  \ method currentIndex of PySide6.QtWidgets.QTabWidget object at 0x7fee3cfe7580>\
+  \ = <PySide6.QtWidgets.QTabWidget(0x1bf3c140) at 0x7fee3cfe7580>.currentIndex\n\
+  \     +      where <PySide6.QtWidgets.QTabWidget(0x1bf3c140) at 0x7fee3cfe7580>\
+  \ = <snipnest.ui.window.MainWindow(0x1be8f840) at 0x7fee57050a80>.tabs\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:172:\
+  \ assert 1 == 0\nE   AttributeError: 'JobsPanel' object has no attribute '_cancel_all_button'.\
+  \ Did you mean: '_cancel_button'?\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:188:\
+  \ AttributeError: 'JobsPanel' object has no attribute '_cancel_all_button'. Did\
+  \ you mean: '_cancel_button'?\nE   AttributeError: 'JobsPanel' object has no attribute\
+  \ '_retry_failed_button'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:202: AttributeError:\
+  \ 'JobsPanel' object has no attribute '_retry_failed_button'\nE   AttributeError:\
+  \ 'JobsPanel' object has no attribute '_remove_done_button'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:217:\
+  \ AttributeError: 'JobsPanel' object has no attribute '_remove_done_button'\nE \
+  \  AttributeError: 'JobsPanel' object has no attribute '_remove_done_button'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:229:\
+  \ AttributeError: 'JobsPanel' object has no attribute '_remove_done_button'\nE \
+  \  AttributeError: 'JobsPanel' object has no attribute '_empty_hint'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:237:\
+  \ AttributeError: 'JobsPanel' object has no attribute '_empty_hint'\nE   AttributeError:\
+  \ 'JobsPanel' object has no attribute '_empty_hint'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:245:\
+  \ AttributeError: 'JobsPanel' object has no attribute '_empty_hint'\nE   AttributeError:\
+  \ 'MainWindow' object has no attribute '_shortcuts'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:253:\
+  \ AttributeError: 'MainWindow' object has no attribute '_shortcuts'\nE   AttributeError:\
+  \ 'MainWindow' object has no attribute '_on_escape'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:262:\
+  \ AttributeError: 'MainWindow' object has no attribute '_on_escape'\nE   AttributeError:\
+  \ 'MainWindow' object has no attribute '_on_escape'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:273:\
+  \ AttributeError: 'MainWindow' object has no attribute '_on_escape'\nE   assert\
+  \ False\n     +  where False = all(<generator object test_в_меню_есть_мнемоники.<locals>.<genexpr>\
+  \ at 0x7fee3cdd7e00>)\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:282: assert False\n\
+  E   AssertionError: assert 'Сначала вставьте ссылку' in ''\n     +  where '' = <built-in\
+  \ method toolTip of FormatSelector object at 0x7fee3cdf8740>()\n     +    where\
+  \ <built-in method toolTip of FormatSelector object at 0x7fee3cdf8740> = <snipnest.ui.format_selector.FormatSelector(0x1e37c2e0)\
+  \ at 0x7fee3cdf8740>.toolTip\n     +      where <snipnest.ui.format_selector.FormatSelector(0x1e37c2e0)\
+  \ at 0x7fee3cdf8740> = <snipnest.ui.window.MainWindow(0x1cbc19c0) at 0x7fee3cfa4f80>.format_selector\n\
+  /tmp/snipnest-red/tests/ui/test_ux_wave1.py:291: AssertionError: assert 'Сначала\
+  \ вставьте ссылку' in ''\nE   AssertionError: assert 'только звук' in ''\n     +\
+  \  where '' = <built-in method toolTip of PySide6.QtWidgets.QComboBox object at\
+  \ 0x7fee3cc19180>()\n     +    where <built-in method toolTip of PySide6.QtWidgets.QComboBox\
+  \ object at 0x7fee3cc19180> = <PySide6.QtWidgets.QComboBox(0x1ea35ff0) at 0x7fee3cc19180>.toolTip\n\
+  \     +      where <PySide6.QtWidgets.QComboBox(0x1ea35ff0) at 0x7fee3cc19180> =\
+  \ <snipnest.ui.format_selector.FormatSelector(0x1bf972f0) at 0x7fee3cc18f00>._audio_combo\n\
+  /tmp/snipnest-red/tests/ui/test_ux_wave1.py:312: AssertionError: assert 'только\
+  \ звук' in ''\nE   AttributeError: 'JobsPanel' object has no attribute '_files'.\
+  \ Did you mean: '_fades'?\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:342: AttributeError:\
+  \ 'JobsPanel' object has no attribute '_files'. Did you mean: '_fades'?\nE   AttributeError:\
+  \ 'JobsPanel' object has no attribute '_files'. Did you mean: '_fades'?\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:360:\
+  \ AttributeError: 'JobsPanel' object has no attribute '_files'. Did you mean: '_fades'?\n\
+  E   AttributeError: 'JobsPanel' object has no attribute '_files'. Did you mean:\
+  \ '_fades'?\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:367: AttributeError: 'JobsPanel'\
+  \ object has no attribute '_files'. Did you mean: '_fades'?\nE   AttributeError:\
+  \ module 'snipnest.ui.window' has no attribute 'open_path'\n\nThe above exception\
+  \ was the direct cause of the following exception:\nE   AttributeError: 'module'\
+  \ object at snipnest.ui.window has no attribute 'open_path'\n/tmp/snipnest-red/.venv/lib/python3.12/site-packages/_pytest/monkeypatch.py:97:\
+  \ AttributeError: 'module' object at snipnest.ui.window has no attribute 'open_path'\n\
+  E   AttributeError: 'JobRow' object has no attribute 'progress_cell_label'. Did\
+  \ you mean: 'progress_label'?\n/tmp/snipnest-red/tests/unit/test_ux_wave1.py:24:\
+  \ AttributeError: 'JobRow' object has no attribute 'progress_cell_label'. Did you\
+  \ mean: 'progress_label'?\nE   AttributeError: 'JobRow' object has no attribute\
+  \ 'progress_cell_label'. Did you mean: 'progress_label'?\n/tmp/snipnest-red/tests/unit/test_ux_wave1.py:33:\
+  \ AttributeError: 'JobRow' object has no attribute 'progress_cell_label'. Did you\
+  \ mean: 'progress_label'?\n=========================== short test summary info ============================\n\
+  FAILED tests/e2e/test_ux_wave1.py::test_сценарий_вставки_ссылок_и_разбора_списка\n\
+  FAILED tests/integration/test_desktop_entry.py::test_удалённый_репозиторий_новый\n\
+  FAILED tests/ui/test_ux_wave1.py::test_в_строке_виден_процент_рядом_со_счётчиком\n\
+  FAILED tests/ui/test_ux_wave1.py::test_вставка_трёх_ссылок_создаёт_три_строки\n\
+  FAILED tests/ui/test_ux_wave1.py::test_ctrl_enter_ставит_все_ссылки_из_поля\nFAILED\
+  \ tests/ui/test_ux_wave1.py::test_перетаскивание_ссылки_переключает_на_загрузки\n\
+  FAILED tests/ui/test_ux_wave1.py::test_остановить_все_останавливает_идущие - ...\n\
+  FAILED tests/ui/test_ux_wave1.py::test_повторить_неудачные_повторяет_упавшие\nFAILED\
+  \ tests/ui/test_ux_wave1.py::test_убрать_завершённые_чистит_только_завершённые\n\
+  FAILED tests/ui/test_ux_wave1.py::test_в_подписи_кнопки_видно_сколько_завершённых\n\
+  FAILED tests/ui/test_ux_wave1.py::test_на_пустой_вкладке_видна_подсказка - At...\n\
+  FAILED tests/ui/test_ux_wave1.py::test_подсказка_прячется_когда_есть_загрузки\n\
+  FAILED tests/ui/test_ux_wave1.py::test_горячие_клавиши_окна_объявлены - Attri...\n\
+  FAILED tests/ui/test_ux_wave1.py::test_esc_сворачивает_лог - AttributeError: ...\n\
+  FAILED tests/ui/test_ux_wave1.py::test_esc_очищает_поле_когда_лог_свёрнут - A...\n\
+  FAILED tests/ui/test_ux_wave1.py::test_в_меню_есть_мнемоники - assert False\nFAILED\
+  \ tests/ui/test_ux_wave1.py::test_отключённый_список_форматов_объяснён\nFAILED tests/ui/test_ux_wave1.py::test_формат_звука_объяснён\
+  \ - AssertionError...\nFAILED tests/ui/test_ux_wave1.py::test_у_файла_есть_контекстное_меню\
+  \ - Attrib...\nFAILED tests/ui/test_ux_wave1.py::test_двойной_клик_по_файлу_открывает_его\
+  \ - ...\nFAILED tests/ui/test_ux_wave1.py::test_копирование_пути_кладёт_путь_в_буфер\n\
+  FAILED tests/ui/test_ux_wave1.py::test_кнопка_открыть_папку_открывает_папку_сохранения\n\
+  FAILED tests/unit/test_ux_wave1.py::test_процент_показан_рядом_со_счётчиком\nFAILED\
+  \ tests/unit/test_ux_wave1.py::test_без_процента_в_строке_только_счётчик\nКРИТЕРИЙ\
+  \ НЕ ВЫПОЛНЕН: весь набор тестов зелёный — падают тесты вне задачи\nAll checks passed!\n\
+  141 files already formatted\nSuccess: no issues found in 65 source files\nзнаменатель:\
+  \ 89\nпроверено: 89\nпропущено: 0\nдуг пройдено: 8\nкод возврата: 1"
+passability: 'Тот же оракул на ветке orch/020-ux-improvements с реализацией печатает
+  «OK: волна 1 улучшений на месте» и возвращает 0. Проверяется: процент исполнителя
+  виден в строке рядом со счётчиком «скачано X из Y»; вставка нескольких ссылок одной
+  строкой ставит каждую в очередь и показывает «Добавлено 3 загрузки», Ctrl+Enter
+  берёт из поля все ссылки; перетаскивание ссылки переключает окно на вкладку «Загрузки»,
+  заполняет поле, выделяет текст и пишет «Ссылка вставлена»; список загрузок управляется
+  («Остановить все», «Повторить неудачные», «Убрать завершённые» с числом убираемых),
+  убрать завершённые трогает только завершённые строки; на пустой вкладке есть подсказка;
+  у окна объявлены пять горячих клавиш, Esc сворачивает лог, в меню есть мнемоники;
+  у отключённых списка форматов и формата звука есть объяснения; у файла есть контекстное
+  меню («Открыть», «Показать в файловом менеджере», «Копировать путь»), двойной клик
+  открывает файл, путь копируется в буфер обмена, кнопка «Открыть папку» открывает
+  папку сохранения. Полный набор тестов зелёный, ruff и mypy — без замечаний, знаменатель
+  обязательств 89/89. Тот же оракул на чистой основной ветке (реализация убрана, тесты
+  и сам оракул на месте) даёт красный вывод выше: модулей snipnest.ui.link_edit и
+  snipnest.ui.files_list ещё нет, у строки загрузки нет progress_cell_label, у списка
+  загрузок нет кнопок «Остановить все», «Повторить неудачные» и «Убрать завершённые»,
+  у окна нет горячих клавиш, в меню нет мнемоник, а тесты задачи падают.'
+records:
+- id: O-ux-wave1
+  red_output: "FF..FFF.FFFFFFFFFFFF.FFFFF...F                                    \
+    \       [100%]\n=================================== FAILURES ===================================\n\
+    E   AttributeError: 'JobRow' object has no attribute 'progress_cell_label'. Did\
+    \ you mean: 'progress_label'?\n/tmp/snipnest-red/tests/unit/test_ux_wave1.py:24:\
+    \ AttributeError: 'JobRow' object has no attribute 'progress_cell_label'. Did\
+    \ you mean: 'progress_label'?\nE   AttributeError: 'JobRow' object has no attribute\
+    \ 'progress_cell_label'. Did you mean: 'progress_label'?\n/tmp/snipnest-red/tests/unit/test_ux_wave1.py:33:\
+    \ AttributeError: 'JobRow' object has no attribute 'progress_cell_label'. Did\
+    \ you mean: 'progress_label'?\nE   AssertionError: assert '45%' in 'скачано 0\
+    \ из 1'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:106: AssertionError: assert\
+    \ '45%' in 'скачано 0 из 1'\nE   assert 0 == 3\n     +  where 0 = len([])\n  \
+    \   +    where [] = job_ids()\n     +      where job_ids = <snipnest.ui.window.MainWindow(0x2f445800)\
+    \ at 0x7f76b9709c00>.job_ids\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:122:\
+    \ assert 0 == 3\nE   AssertionError: assert 1 == 3\n     +  where 1 = len(['job-1'])\n\
+    \     +    where ['job-1'] = job_ids()\n     +      where job_ids = <snipnest.ui.window.MainWindow(0x2f580820)\
+    \ at 0x7f76bbc66a40>.job_ids\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:136:\
+    \ AssertionError: assert 1 == 3\nE   assert 1 == 0\n     +  where 1 = <built-in\
+    \ method currentIndex of PySide6.QtWidgets.QTabWidget object at 0x7f76b9780b00>()\n\
+    \     +    where <built-in method currentIndex of PySide6.QtWidgets.QTabWidget\
+    \ object at 0x7f76b9780b00> = <PySide6.QtWidgets.QTabWidget(0x30403af0) at 0x7f76b9780b00>.currentIndex\n\
+    \     +      where <PySide6.QtWidgets.QTabWidget(0x30403af0) at 0x7f76b9780b00>\
+    \ = <snipnest.ui.window.MainWindow(0x30362ae0) at 0x7f76b9773380>.tabs\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:172:\
+    \ assert 1 == 0\nE   AttributeError: 'JobsPanel' object has no attribute '_cancel_all_button'.\
+    \ Did you mean: '_cancel_button'?\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:188:\
+    \ AttributeError: 'JobsPanel' object has no attribute '_cancel_all_button'. Did\
+    \ you mean: '_cancel_button'?\nE   AttributeError: 'JobsPanel' object has no attribute\
+    \ '_retry_failed_button'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:202: AttributeError:\
+    \ 'JobsPanel' object has no attribute '_retry_failed_button'\nE   AttributeError:\
+    \ 'JobsPanel' object has no attribute '_remove_done_button'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:217:\
+    \ AttributeError: 'JobsPanel' object has no attribute '_remove_done_button'\n\
+    E   AttributeError: 'JobsPanel' object has no attribute '_remove_done_button'\n\
+    /tmp/snipnest-red/tests/ui/test_ux_wave1.py:229: AttributeError: 'JobsPanel' object\
+    \ has no attribute '_remove_done_button'\nE   AttributeError: 'JobsPanel' object\
+    \ has no attribute '_empty_hint'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:237:\
+    \ AttributeError: 'JobsPanel' object has no attribute '_empty_hint'\nE   AttributeError:\
+    \ 'JobsPanel' object has no attribute '_empty_hint'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:245:\
+    \ AttributeError: 'JobsPanel' object has no attribute '_empty_hint'\nE   AttributeError:\
+    \ 'MainWindow' object has no attribute '_shortcuts'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:253:\
+    \ AttributeError: 'MainWindow' object has no attribute '_shortcuts'\nE   AttributeError:\
+    \ 'MainWindow' object has no attribute '_on_escape'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:262:\
+    \ AttributeError: 'MainWindow' object has no attribute '_on_escape'\nE   AttributeError:\
+    \ 'MainWindow' object has no attribute '_on_escape'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:273:\
+    \ AttributeError: 'MainWindow' object has no attribute '_on_escape'\nE   assert\
+    \ False\n     +  where False = all(<generator object test_в_меню_есть_мнемоники.<locals>.<genexpr>\
+    \ at 0x7f76a3f20380>)\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:282: assert\
+    \ False\nE   AssertionError: assert 'Сначала вставьте ссылку' in ''\n     +  where\
+    \ '' = <built-in method toolTip of FormatSelector object at 0x7f76a3f1b500>()\n\
+    \     +    where <built-in method toolTip of FormatSelector object at 0x7f76a3f1b500>\
+    \ = <snipnest.ui.format_selector.FormatSelector(0x32840eb0) at 0x7f76a3f1b500>.toolTip\n\
+    \     +      where <snipnest.ui.format_selector.FormatSelector(0x32840eb0) at\
+    \ 0x7f76a3f1b500> = <snipnest.ui.window.MainWindow(0x327f2a40) at 0x7f76a3f1a9c0>.format_selector\n\
+    /tmp/snipnest-red/tests/ui/test_ux_wave1.py:291: AssertionError: assert 'Сначала\
+    \ вставьте ссылку' in ''\nE   AssertionError: assert 'только звук' in ''\n   \
+    \  +  where '' = <built-in method toolTip of PySide6.QtWidgets.QComboBox object\
+    \ at 0x7f76b97a7740>()\n     +    where <built-in method toolTip of PySide6.QtWidgets.QComboBox\
+    \ object at 0x7f76b97a7740> = <PySide6.QtWidgets.QComboBox(0x32ef8a80) at 0x7f76b97a7740>.toolTip\n\
+    \     +      where <PySide6.QtWidgets.QComboBox(0x32ef8a80) at 0x7f76b97a7740>\
+    \ = <snipnest.ui.format_selector.FormatSelector(0x30e4bbd0) at 0x7f76b97a7cc0>._audio_combo\n\
+    /tmp/snipnest-red/tests/ui/test_ux_wave1.py:312: AssertionError: assert 'только\
+    \ звук' in ''\nE   AttributeError: 'JobsPanel' object has no attribute '_files'.\
+    \ Did you mean: '_fades'?\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:342: AttributeError:\
+    \ 'JobsPanel' object has no attribute '_files'. Did you mean: '_fades'?\nE   AttributeError:\
+    \ 'JobsPanel' object has no attribute '_files'. Did you mean: '_fades'?\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:360:\
+    \ AttributeError: 'JobsPanel' object has no attribute '_files'. Did you mean:\
+    \ '_fades'?\nE   AttributeError: 'JobsPanel' object has no attribute '_files'.\
+    \ Did you mean: '_fades'?\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:367: AttributeError:\
+    \ 'JobsPanel' object has no attribute '_files'. Did you mean: '_fades'?\nE   AttributeError:\
+    \ module 'snipnest.ui.window' has no attribute 'open_path'\n\nThe above exception\
+    \ was the direct cause of the following exception:\nE   AttributeError: 'module'\
+    \ object at snipnest.ui.window has no attribute 'open_path'\n/tmp/snipnest-red/.venv/lib/python3.12/site-packages/_pytest/monkeypatch.py:97:\
+    \ AttributeError: 'module' object at snipnest.ui.window has no attribute 'open_path'\n\
+    E   assert 0 == 3\n     +  where 0 = len([])\n     +    where [] = job_ids()\n\
+    \     +      where job_ids = <snipnest.ui.window.MainWindow(0x34299af0) at 0x7f76a3ffbe80>.job_ids\n\
+    /tmp/snipnest-red/tests/e2e/test_ux_wave1.py:105: assert 0 == 3\n===========================\
+    \ short test summary info ============================\nFAILED tests/unit/test_ux_wave1.py::test_процент_показан_рядом_со_счётчиком\n\
+    FAILED tests/unit/test_ux_wave1.py::test_без_процента_в_строке_только_счётчик\n\
+    FAILED tests/ui/test_ux_wave1.py::test_в_строке_виден_процент_рядом_со_счётчиком\n\
+    FAILED tests/ui/test_ux_wave1.py::test_вставка_трёх_ссылок_создаёт_три_строки\n\
+    FAILED tests/ui/test_ux_wave1.py::test_ctrl_enter_ставит_все_ссылки_из_поля\n\
+    FAILED tests/ui/test_ux_wave1.py::test_перетаскивание_ссылки_переключает_на_загрузки\n\
+    FAILED tests/ui/test_ux_wave1.py::test_остановить_все_останавливает_идущие - ...\n\
+    FAILED tests/ui/test_ux_wave1.py::test_повторить_неудачные_повторяет_упавшие\n\
+    FAILED tests/ui/test_ux_wave1.py::test_убрать_завершённые_чистит_только_завершённые\n\
+    FAILED tests/ui/test_ux_wave1.py::test_в_подписи_кнопки_видно_сколько_завершённых\n\
+    FAILED tests/ui/test_ux_wave1.py::test_на_пустой_вкладке_видна_подсказка - At...\n\
+    FAILED tests/ui/test_ux_wave1.py::test_подсказка_прячется_когда_есть_загрузки\n\
+    FAILED tests/ui/test_ux_wave1.py::test_горячие_клавиши_окна_объявлены - Attri...\n\
+    FAILED tests/ui/test_ux_wave1.py::test_esc_сворачивает_лог - AttributeError: ...\n\
+    FAILED tests/ui/test_ux_wave1.py::test_esc_очищает_поле_когда_лог_свёрнут - A...\n\
+    FAILED tests/ui/test_ux_wave1.py::test_в_меню_есть_мнемоники - assert False\n\
+    FAILED tests/ui/test_ux_wave1.py::test_отключённый_список_форматов_объяснён\n\
+    FAILED tests/ui/test_ux_wave1.py::test_формат_звука_объяснён - AssertionError...\n\
+    FAILED tests/ui/test_ux_wave1.py::test_у_файла_есть_контекстное_меню - Attrib...\n\
+    FAILED tests/ui/test_ux_wave1.py::test_двойной_клик_по_файлу_открывает_его - ...\n\
+    FAILED tests/ui/test_ux_wave1.py::test_копирование_пути_кладёт_путь_в_буфер\n\
+    FAILED tests/ui/test_ux_wave1.py::test_кнопка_открыть_папку_открывает_папку_сохранения\n\
+    FAILED tests/e2e/test_ux_wave1.py::test_сценарий_вставки_ссылок_и_разбора_списка\n\
+    КРИТЕРИЙ НЕ ВЫПОЛНЕН: волна 1 улучшений работает — тесты задачи не зелёные\n............................F......................F....................\
+    \ [ 14%]\n........................................................................\
+    \ [ 28%]\n.........FFF.FFFFFFFFFFFF.FFFFF.........................................\
+    \ [ 42%]\n........................................................................\
+    \ [ 56%]\n........................................................................\
+    \ [ 70%]\n........................................................................\
+    \ [ 84%]\n...................................FF...................................\
+    \ [ 98%]\n.......                                                            \
+    \      [100%]\n=================================== FAILURES ===================================\n\
+    E   assert 0 == 3\n     +  where 0 = len([])\n     +    where [] = job_ids()\n\
+    \     +      where job_ids = <snipnest.ui.window.MainWindow(0x1abf5fc0) at 0x7fee3fe32840>.job_ids\n\
+    /tmp/snipnest-red/tests/e2e/test_ux_wave1.py:105: assert 0 == 3\nE   subprocess.CalledProcessError:\
+    \ Command '['git', 'remote', 'get-url', 'origin']' returned non-zero exit status\
+    \ 128.\n/home/sato/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/subprocess.py:571:\
+    \ subprocess.CalledProcessError: Command '['git', 'remote', 'get-url', 'origin']'\
+    \ returned non-zero exit status 128.\nE   AssertionError: assert '45%' in 'скачано\
+    \ 0 из 1'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:106: AssertionError: assert\
+    \ '45%' in 'скачано 0 из 1'\nE   assert 0 == 3\n     +  where 0 = len([])\n  \
+    \   +    where [] = job_ids()\n     +      where job_ids = <snipnest.ui.window.MainWindow(0x1b4ffcc0)\
+    \ at 0x7fee3fd8a200>.job_ids\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:122:\
+    \ assert 0 == 3\nE   AssertionError: assert 1 == 3\n     +  where 1 = len(['job-1'])\n\
+    \     +    where ['job-1'] = job_ids()\n     +      where job_ids = <snipnest.ui.window.MainWindow(0x1b7eb1b0)\
+    \ at 0x7fee56dc2400>.job_ids\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:136:\
+    \ AssertionError: assert 1 == 3\nE   assert 1 == 0\n     +  where 1 = <built-in\
+    \ method currentIndex of PySide6.QtWidgets.QTabWidget object at 0x7fee3cfe7580>()\n\
+    \     +    where <built-in method currentIndex of PySide6.QtWidgets.QTabWidget\
+    \ object at 0x7fee3cfe7580> = <PySide6.QtWidgets.QTabWidget(0x1bf3c140) at 0x7fee3cfe7580>.currentIndex\n\
+    \     +      where <PySide6.QtWidgets.QTabWidget(0x1bf3c140) at 0x7fee3cfe7580>\
+    \ = <snipnest.ui.window.MainWindow(0x1be8f840) at 0x7fee57050a80>.tabs\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:172:\
+    \ assert 1 == 0\nE   AttributeError: 'JobsPanel' object has no attribute '_cancel_all_button'.\
+    \ Did you mean: '_cancel_button'?\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:188:\
+    \ AttributeError: 'JobsPanel' object has no attribute '_cancel_all_button'. Did\
+    \ you mean: '_cancel_button'?\nE   AttributeError: 'JobsPanel' object has no attribute\
+    \ '_retry_failed_button'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:202: AttributeError:\
+    \ 'JobsPanel' object has no attribute '_retry_failed_button'\nE   AttributeError:\
+    \ 'JobsPanel' object has no attribute '_remove_done_button'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:217:\
+    \ AttributeError: 'JobsPanel' object has no attribute '_remove_done_button'\n\
+    E   AttributeError: 'JobsPanel' object has no attribute '_remove_done_button'\n\
+    /tmp/snipnest-red/tests/ui/test_ux_wave1.py:229: AttributeError: 'JobsPanel' object\
+    \ has no attribute '_remove_done_button'\nE   AttributeError: 'JobsPanel' object\
+    \ has no attribute '_empty_hint'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:237:\
+    \ AttributeError: 'JobsPanel' object has no attribute '_empty_hint'\nE   AttributeError:\
+    \ 'JobsPanel' object has no attribute '_empty_hint'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:245:\
+    \ AttributeError: 'JobsPanel' object has no attribute '_empty_hint'\nE   AttributeError:\
+    \ 'MainWindow' object has no attribute '_shortcuts'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:253:\
+    \ AttributeError: 'MainWindow' object has no attribute '_shortcuts'\nE   AttributeError:\
+    \ 'MainWindow' object has no attribute '_on_escape'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:262:\
+    \ AttributeError: 'MainWindow' object has no attribute '_on_escape'\nE   AttributeError:\
+    \ 'MainWindow' object has no attribute '_on_escape'\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:273:\
+    \ AttributeError: 'MainWindow' object has no attribute '_on_escape'\nE   assert\
+    \ False\n     +  where False = all(<generator object test_в_меню_есть_мнемоники.<locals>.<genexpr>\
+    \ at 0x7fee3cdd7e00>)\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:282: assert\
+    \ False\nE   AssertionError: assert 'Сначала вставьте ссылку' in ''\n     +  where\
+    \ '' = <built-in method toolTip of FormatSelector object at 0x7fee3cdf8740>()\n\
+    \     +    where <built-in method toolTip of FormatSelector object at 0x7fee3cdf8740>\
+    \ = <snipnest.ui.format_selector.FormatSelector(0x1e37c2e0) at 0x7fee3cdf8740>.toolTip\n\
+    \     +      where <snipnest.ui.format_selector.FormatSelector(0x1e37c2e0) at\
+    \ 0x7fee3cdf8740> = <snipnest.ui.window.MainWindow(0x1cbc19c0) at 0x7fee3cfa4f80>.format_selector\n\
+    /tmp/snipnest-red/tests/ui/test_ux_wave1.py:291: AssertionError: assert 'Сначала\
+    \ вставьте ссылку' in ''\nE   AssertionError: assert 'только звук' in ''\n   \
+    \  +  where '' = <built-in method toolTip of PySide6.QtWidgets.QComboBox object\
+    \ at 0x7fee3cc19180>()\n     +    where <built-in method toolTip of PySide6.QtWidgets.QComboBox\
+    \ object at 0x7fee3cc19180> = <PySide6.QtWidgets.QComboBox(0x1ea35ff0) at 0x7fee3cc19180>.toolTip\n\
+    \     +      where <PySide6.QtWidgets.QComboBox(0x1ea35ff0) at 0x7fee3cc19180>\
+    \ = <snipnest.ui.format_selector.FormatSelector(0x1bf972f0) at 0x7fee3cc18f00>._audio_combo\n\
+    /tmp/snipnest-red/tests/ui/test_ux_wave1.py:312: AssertionError: assert 'только\
+    \ звук' in ''\nE   AttributeError: 'JobsPanel' object has no attribute '_files'.\
+    \ Did you mean: '_fades'?\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:342: AttributeError:\
+    \ 'JobsPanel' object has no attribute '_files'. Did you mean: '_fades'?\nE   AttributeError:\
+    \ 'JobsPanel' object has no attribute '_files'. Did you mean: '_fades'?\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:360:\
+    \ AttributeError: 'JobsPanel' object has no attribute '_files'. Did you mean:\
+    \ '_fades'?\nE   AttributeError: 'JobsPanel' object has no attribute '_files'.\
+    \ Did you mean: '_fades'?\n/tmp/snipnest-red/tests/ui/test_ux_wave1.py:367: AttributeError:\
+    \ 'JobsPanel' object has no attribute '_files'. Did you mean: '_fades'?\nE   AttributeError:\
+    \ module 'snipnest.ui.window' has no attribute 'open_path'\n\nThe above exception\
+    \ was the direct cause of the following exception:\nE   AttributeError: 'module'\
+    \ object at snipnest.ui.window has no attribute 'open_path'\n/tmp/snipnest-red/.venv/lib/python3.12/site-packages/_pytest/monkeypatch.py:97:\
+    \ AttributeError: 'module' object at snipnest.ui.window has no attribute 'open_path'\n\
+    E   AttributeError: 'JobRow' object has no attribute 'progress_cell_label'. Did\
+    \ you mean: 'progress_label'?\n/tmp/snipnest-red/tests/unit/test_ux_wave1.py:24:\
+    \ AttributeError: 'JobRow' object has no attribute 'progress_cell_label'. Did\
+    \ you mean: 'progress_label'?\nE   AttributeError: 'JobRow' object has no attribute\
+    \ 'progress_cell_label'. Did you mean: 'progress_label'?\n/tmp/snipnest-red/tests/unit/test_ux_wave1.py:33:\
+    \ AttributeError: 'JobRow' object has no attribute 'progress_cell_label'. Did\
+    \ you mean: 'progress_label'?\n=========================== short test summary\
+    \ info ============================\nFAILED tests/e2e/test_ux_wave1.py::test_сценарий_вставки_ссылок_и_разбора_списка\n\
+    FAILED tests/integration/test_desktop_entry.py::test_удалённый_репозиторий_новый\n\
+    FAILED tests/ui/test_ux_wave1.py::test_в_строке_виден_процент_рядом_со_счётчиком\n\
+    FAILED tests/ui/test_ux_wave1.py::test_вставка_трёх_ссылок_создаёт_три_строки\n\
+    FAILED tests/ui/test_ux_wave1.py::test_ctrl_enter_ставит_все_ссылки_из_поля\n\
+    FAILED tests/ui/test_ux_wave1.py::test_перетаскивание_ссылки_переключает_на_загрузки\n\
+    FAILED tests/ui/test_ux_wave1.py::test_остановить_все_останавливает_идущие - ...\n\
+    FAILED tests/ui/test_ux_wave1.py::test_повторить_неудачные_повторяет_упавшие\n\
+    FAILED tests/ui/test_ux_wave1.py::test_убрать_завершённые_чистит_только_завершённые\n\
+    FAILED tests/ui/test_ux_wave1.py::test_в_подписи_кнопки_видно_сколько_завершённых\n\
+    FAILED tests/ui/test_ux_wave1.py::test_на_пустой_вкладке_видна_подсказка - At...\n\
+    FAILED tests/ui/test_ux_wave1.py::test_подсказка_прячется_когда_есть_загрузки\n\
+    FAILED tests/ui/test_ux_wave1.py::test_горячие_клавиши_окна_объявлены - Attri...\n\
+    FAILED tests/ui/test_ux_wave1.py::test_esc_сворачивает_лог - AttributeError: ...\n\
+    FAILED tests/ui/test_ux_wave1.py::test_esc_очищает_поле_когда_лог_свёрнут - A...\n\
+    FAILED tests/ui/test_ux_wave1.py::test_в_меню_есть_мнемоники - assert False\n\
+    FAILED tests/ui/test_ux_wave1.py::test_отключённый_список_форматов_объяснён\n\
+    FAILED tests/ui/test_ux_wave1.py::test_формат_звука_объяснён - AssertionError...\n\
+    FAILED tests/ui/test_ux_wave1.py::test_у_файла_есть_контекстное_меню - Attrib...\n\
+    FAILED tests/ui/test_ux_wave1.py::test_двойной_клик_по_файлу_открывает_его - ...\n\
+    FAILED tests/ui/test_ux_wave1.py::test_копирование_пути_кладёт_путь_в_буфер\n\
+    FAILED tests/ui/test_ux_wave1.py::test_кнопка_открыть_папку_открывает_папку_сохранения\n\
+    FAILED tests/unit/test_ux_wave1.py::test_процент_показан_рядом_со_счётчиком\n\
+    FAILED tests/unit/test_ux_wave1.py::test_без_процента_в_строке_только_счётчик\n\
+    КРИТЕРИЙ НЕ ВЫПОЛНЕН: весь набор тестов зелёный — падают тесты вне задачи\nAll\
+    \ checks passed!\n141 files already formatted\nSuccess: no issues found in 65\
+    \ source files\nзнаменатель: 89\nпроверено: 89\nпропущено: 0\nдуг пройдено: 8\n\
+    код возврата: 1"
+  passability: 'Тот же оракул на ветке orch/020-ux-improvements с реализацией печатает
+    «OK: волна 1 улучшений на месте» и возвращает 0. Проверяется: процент исполнителя
+    виден в строке рядом со счётчиком «скачано X из Y»; вставка нескольких ссылок
+    одной строкой ставит каждую в очередь и показывает «Добавлено 3 загрузки», Ctrl+Enter
+    берёт из поля все ссылки; перетаскивание ссылки переключает окно на вкладку «Загрузки»,
+    заполняет поле, выделяет текст и пишет «Ссылка вставлена»; список загрузок управляется
+    («Остановить все», «Повторить неудачные», «Убрать завершённые» с числом убираемых),
+    убрать завершённые трогает только завершённые строки; на пустой вкладке есть подсказка;
+    у окна объявлены пять горячих клавиш, Esc сворачивает лог, в меню есть мнемоники;
+    у отключённых списка форматов и формата звука есть объяснения; у файла есть контекстное
+    меню («Открыть», «Показать в файловом менеджере», «Копировать путь»), двойной
+    клик открывает файл, путь копируется в буфер обмена, кнопка «Открыть папку» открывает
+    папку сохранения. Полный набор тестов зелёный, ruff и mypy — без замечаний, знаменатель
+    обязательств 89/89. Тот же оракул на чистой основной ветке (реализация убрана,
+    тесты и сам оракул на месте) даёт красный вывод выше: модулей snipnest.ui.link_edit
+    и snipnest.ui.files_list ещё нет, у строки загрузки нет progress_cell_label, у
+    списка загрузок нет кнопок «Остановить все», «Повторить неудачные» и «Убрать завершённые»,
+    у окна нет горячих клавиш, в меню нет мнемоник, а тесты задачи падают.'

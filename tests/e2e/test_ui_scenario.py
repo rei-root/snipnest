@@ -42,8 +42,9 @@ def test_сценарий_окна_меню_темы_и_настроек(qtbot, 
     qtbot.addWidget(window)
 
     try:
-        # 1. Строка меню на месте.
-        assert [action.text() for action in window.menuBar().actions()] == [
+        # 1. Строка меню на месте (названия сверяются без мнемоники).
+        titles = [action.text().replace("&", "") for action in window.menuBar().actions()]
+        assert titles == [
             "Файл",
             "Вид",
             "Справка",

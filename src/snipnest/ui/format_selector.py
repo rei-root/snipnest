@@ -33,6 +33,12 @@ __all__ = ["FormatSelector"]
 #: и «видео и звук отдельными файлами».
 AUDIO_NEEDED_IDS = ("audio", "separate")
 
+#: Почему список форматов недоступен, пока не распознана ссылка.
+NO_LINK_REASON = "Сначала вставьте ссылку"
+
+#: Почему список форматов звука недоступен для текущего варианта.
+NO_AUDIO_REASON = "Формат звука нужен для «только звук»"
+
 
 class FormatSelector(QWidget):
     """Список форматов сохранения: подстраивается под вид ссылки."""
@@ -58,6 +64,11 @@ class FormatSelector(QWidget):
         layout.addWidget(self._audio_label)
         self._audio_combo = QComboBox(self)
         layout.addWidget(self._audio_combo)
+
+        self._hint = QLabel("", self)
+        self._hint.setWordWrap(True)
+        self._hint.setVisible(False)
+        layout.addWidget(self._hint)
 
         for fmt in AUDIO_FORMATS:
             self._audio_combo.addItem(fmt.title, fmt.id)
@@ -89,6 +100,21 @@ class FormatSelector(QWidget):
         return self._audio_id
 
     # -- действия -----------------------------------------------------------
+
+    def set_reason(self, reason: str) -> None:
+        """Объяснить, почему список недоступен (пустая строка — всё в порядке).
+
+        Объяснение видно рядом с контролом и в его подсказке: гаснущий
+        список без причины выглядит как поломка.
+        """
+        self._hint.setText(reason)
+        self._hint.setVisible(bool(reason))
+        self.setToolTip(reason)
+        self._format_combo.setToolTip(reason)
+
+    def reason(self) -> str:
+        """Нынешнее объяснение недоступности списка."""
+        return self._hint.text()
 
     def set_kind(self, kind: FormatKind) -> None:
         """Показать форматы для вида ссылки."""
@@ -186,6 +212,9 @@ class FormatSelector(QWidget):
         needs_audio = self.audio_enabled()
         self._audio_combo.setEnabled(needs_audio)
         self._audio_label.setEnabled(needs_audio)
+        reason = "" if needs_audio else NO_AUDIO_REASON
+        self._audio_combo.setToolTip(reason)
+        self._audio_label.setToolTip(reason)
 
     def _on_format_changed(self, index: int) -> None:
         """Владелец выбрал другой формат."""

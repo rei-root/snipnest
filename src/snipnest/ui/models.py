@@ -12,7 +12,7 @@ from pathlib import Path
 from ..downloader import DownloadResult
 from ..jobs import JobEvent, JobEventKind, JobState
 
-__all__ = ["JobRow", "STATE_LABELS", "format_speed", "format_result"]
+__all__ = ["JobRow", "STATE_LABELS", "format_speed", "format_result", "plural_downloads"]
 
 STATE_LABELS: dict[JobState, str] = {
     JobState.QUEUED: "в очереди",
@@ -43,6 +43,17 @@ def format_result(result: DownloadResult | None) -> str:
     if result is None:
         return ""
     return f"скачано: {result.downloaded}, пропущено: {result.skipped}, ошибок: {result.errors}"
+
+
+def plural_downloads(count: int) -> str:
+    """Число загрузок со словом: «1 загрузка», «3 загрузки», «5 загрузок»."""
+    if count % 10 == 1 and count % 100 != 11:
+        word = "загрузка"
+    elif 2 <= count % 10 <= 4 and not 12 <= count % 100 <= 14:
+        word = "загрузки"
+    else:
+        word = "загрузок"
+    return f"{count} {word}"
 
 
 @dataclasses.dataclass
@@ -77,6 +88,25 @@ class JobRow:
     def speed_label(self) -> str:
         """Подпись скорости."""
         return format_speed(self.bytes_per_second)
+
+    @property
+    def percent_label(self) -> str:
+        """Процент выполнения, если исполнитель его отдал."""
+        if self.percent is None:
+            return ""
+        return f"{int(self.percent)}%"
+
+    @property
+    def progress_cell_label(self) -> str:
+        """Подпись ячейки «Прогресс»: счётчик и, если есть, процент.
+
+        Счётчик «скачано X из Y» остаётся: процент дописывается рядом, а не
+        вместо него — по нему видно, сколько файлов уже на месте.
+        """
+        percent = self.percent_label
+        if not percent:
+            return self.progress_label
+        return f"{self.progress_label} · {percent}"
 
     @property
     def result_label(self) -> str:
