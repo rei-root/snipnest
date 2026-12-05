@@ -1,0 +1,212 @@
+entries:
+- id: SRC-I1
+  phase: интервью
+  kind: api
+  title: PyInstaller 6.22 — один spec-файл собирает и программу, и установщик; версия
+    пакета — единственный источник имён артефактов
+  findings: "Как устроено то, что меняется в этой задаче:\n1) Версия объявлена в одном\
+    \ месте — src/snipnest/__init__.py (__version__). Её читают:\n   packaging/common.sh\
+    \ (app_version, оттуда deb_name, appimage_name, release_url),\n   сборщик установщика\
+    \ (installer-build-info.json: версия и адрес релиза),\n   тесты релиза (tests/unit/test_packaging_scope.py,\
+    \ tests/e2e/test_release_scenario.py)\n   и README.md (имена артефактов для установки).\n\
+    2) Поэтому правка релиза — это одна строка в пакете плюс чтение её в тестах и\
+    \ README;\n   в packaging/ и .github/ версии нет вовсе, и добавлять её туда не\
+    \ нужно.\n3) Сборка программы и сборка установщика идут одним spec-файлом: меняется\
+    \ только\n   точка входа (SNIPNEST_ENTRY) и имя программы (SNIPNEST_NAME). Новых\
+    \ зависимостей\n   у приложения нет, excludes трогать не нужно.\n4) CI собирает\
+    \ три артефакта по тегу «v*» и выкладывает их в Releases; проверка\n   релиза\
+    \ (bin/check-release-version.sh) проверяет версию, имена артефактов,\n   отсутствие\
+    \ прежней версии в коде, тестах и README и сведения о сборке внутри\n   установщика.\n\
+    5) Имя файла оракула (bin/check-release-version.sh) совпадает с именем проверки\n\
+    \   релиза: скрипт и есть критерий приёмки AC1, отдельного оракула писать не нужно."
+  url: https://pyinstaller.org/en/stable/spec-files.html
+  version: PyInstaller 6.22.3 (установлен в venv проекта; в pyproject.toml — pyinstaller>=6.10)
+  currency_evidence: 'официальная документация PyInstaller по spec-файлам плюс чтение
+    файлов репозитория в этой сессии: packaging/snipnest.spec (Analysis, pathex, datas,
+    excludes), packaging/common.sh (app_version, deb_name, appimage_name, release_url),
+    packaging/build-installer.sh (installer-build-info.json), .github/workflows/release.yml
+    (сборка по тегу v*)'
+  topics:
+  - 'spec-файл: Analysis идёт по импортам от точки входа, pathex=[src], excludes на
+    лишние модули Qt'
+  - 'datas: файлы, которые не модули (логотип, .desktop, installer-build-info.json)'
+  - 'версия пакета (__version__) как единственный источник: deb_name, appimage_name,
+    release_url'
+  - 'сборка по тегу в CI: push tags v*'
+  deprecated_apis: []
+  applies_to:
+  - package: pyinstaller
+    version: '6.22'
+  recorded_at: '2026-12-05T11:53:08+00:00'
+- id: SRC-C1
+  phase: интервью
+  kind: capabilities
+  title: 'Возможности релизного конвейера и мастера компонентов: что платформа умеет
+    уже сегодня'
+  findings: "Что конвейер и мастер компонентов умеют уже сегодня (проверено чтением\
+    \ файлов\nи запросами к внешним источникам):\n1) Релиз — одна правка: версия в\
+    \ пакете. Имя пакета (snipnest_<версия>_amd64.deb),\n   имя образа (snipnest-<версия>-linux-glibc-<glibc>-x86_64.AppImage)\
+    \ и адрес\n   релиза (/releases/download/v<версия>) собираются из неё функциями\n\
+    \   packaging/common.sh. Формат имён на них завязан: README и bin/check-dist.sh\n\
+    \   их читают, ломать нельзя.\n2) CI собирает три артефакта по тегу «v*» и выкладывает\
+    \ их в Releases. Новый\n   релиз требует только тега, правок в workflow не нужно.\n\
+    3) Проверка релиза (bin/check-release-version.sh) проверяет четыре вещи: версию\n\
+    \   в пакете, имена артефактов и адрес релиза, отсутствие прежней версии в коде,\n\
+    \   тестах, packaging, README и .github, а также сведения о сборке внутри\n  \
+    \ собранного установщика (installer-build-info.json). Четвёртый критерий\n   пропускается,\
+    \ если установщик не собран, и проверяется, если собран.\n4) Мастер компонентов\
+    \ внутри приложения (src/snipnest/components/catalog.py)\n   держит пять компонентов:\
+    \ три Python-пакета (gallery-dl, yt-dlp, yt-dlp-ejs)\n   ставятся pip из переносимого\
+    \ Python, два бинарных (deno, ffmpeg) скачиваются\n   архивом. У бинарных закреплены\
+    \ адрес и sha256; при несовпадении суммы\n   установка падает с сообщением «Контрольная\
+    \ сумма не совпала».\n5) Переносимый Python и appimagetool закреплены в packaging/common.sh\n\
+    \   (PYTHON_VERSION, PYTHON_BUILD, APPIMAGETOOL_URL) и тянутся при сборке.\n6)\
+    \ Проверка собранных артефактов (bin/check-dist.sh) проверяет установщик,\n  \
+    \ образ и пакет: ELF, состав образа, метаданные пакета и наличие всех пяти\n \
+    \  компонентов внутри .deb."
+  url: https://github.com/rei-root/snipnest
+  version: репозиторий snipnest, ветка main после задачи 023 (коммит 9799aa6)
+  currency_evidence: 'файлы репозитория прочитаны в этой сессии: src/snipnest/components/catalog.py,
+    packaging/common.sh, packaging/build-installer.sh, packaging/build-appimage.sh,
+    packaging/build-deb.sh, packaging/build-onefile.sh, packaging/install-desktop-entry.sh,
+    packaging/snipnest.spec, packaging/snipnest.desktop, packaging/entry.py, packaging/installer_entry.py,
+    packaging/install-components.py, packaging/abi.txt, bin/check-release-version.sh,
+    bin/check-dist.sh, .github/workflows/release.yml; состояние внешних источников
+    проверено запросами к PyPI и GitHub API (см. SRC-K1)'
+  topics:
+  - версия пакета как единственный источник имён артефактов и адреса релиза
+  - сборка установщика, образа и пакета по тегу версии
+  - проверка релиза скриптом bin/check-release-version.sh
+  - 'мастер компонентов: закреплённые версии, адреса загрузки и контрольные суммы'
+  - 'сборочные заготовки: переносимый CPython и appimagetool'
+  deprecated_apis: []
+  applies_to:
+  - package: pyside6
+    version: '6.12'
+  capabilities:
+  - id: C-1
+    name: Версия пакета — единственный источник имён артефактов и адреса релиза
+    decision: нужно
+    rationale: 'владелец просит поднять версию с 0.2.4 до 0.2.5: правка в одном месте
+      (src/snipnest/__init__.py) тянет за собой имя пакета, имя образа и адрес релиза
+      — добавлять версию в packaging/ и .github/ не нужно, там её дублировать нельзя'
+  - id: C-2
+    name: Сборка установщика, образа и пакета по тегу версии в CI
+    decision: нужно
+    rationale: 'владелец просит «обновить установщики»: артефакты собираются по тегу
+      v0.2.5 тем же конвейером, новых движков не нужно'
+  - id: C-3
+    name: Проверка релиза скриптом bin/check-release-version.sh
+    decision: нужно
+    rationale: 'критерий приёмки: проверка релиза переписана под 0.2.5 — на прежней
+      версии падает, на новой проходит; так делали все прошлые релизы (009, 012, 015,
+      019)'
+  - id: C-4
+    name: 'Мастер компонентов: закреплённые версии, адреса загрузки и контрольные
+      суммы'
+    decision: нужно
+    rationale: владелец прямо просит обновить мастер компонентов на актуальные релизы
+      с настоящими sha256 — суммы считаются по скачанному файлу, а не выдумываются
+  - id: C-5
+    name: 'Сборочные заготовки: переносимый CPython и appimagetool в закреплённых
+      версиях'
+    decision: нужно
+    rationale: 'владелец просит проверить, что переносимый Python и appimagetool существуют
+      в нужных версиях, и обновить установщики: обе заготовки тянутся при сборке,
+      их версии живут в packaging/common.sh'
+  recorded_at: '2026-12-05T11:53:08+00:00'
+- id: SRC-K1
+  phase: код
+  kind: api
+  title: 'Актуальные релизы компонентов и сборочных заготовок: где их узнавать и чем
+    закреплять'
+  findings: "Что закреплено в каталоге компонентов (src/snipnest/components/catalog.py)\
+    \ и почему:\n1) gallery-dl: 1.32.20 → 1.32.22. Последний релиз на PyPI выложен\
+    \ 2026-12-04,\n   то есть свежее прежней закреплённой версии. Ставится pip'ом,\
+    \ поэтому адреса\n   и суммы у него нет.\n2) yt-dlp: 2026.11.23 — остаётся без\
+    \ изменений: это и есть последний релиз PyPI\n   (выложен 2026-11-23). Менять\
+    \ нечего, и менять нельзя: прежняя версия была\n   выбрана из-за исправления n\
+    \ challenge, откат на неё ломает видео.\n3) yt-dlp-ejs: 0.8.0 — остаётся без изменений:\
+    \ последний релиз PyPI (2026-03-17),\n   и он совпадает с версией yt-dlp, как\
+    \ и требует пара «yt-dlp + скрипты задачи».\n4) deno: v2.9.8 — остаётся без изменений:\
+    \ последний релиз GitHub (2026-10-21).\n   Контрольная сумма e890975bc2549807bbcc0b584ffafda72cc7c93349dd99c80483dd784f6c4609\n\
+    \   проверена по скачанному архиву deno-x86_64-unknown-linux-gnu.zip — совпала.\n\
+    5) ffmpeg: сборка BtbN от 2026-11-19 → autobuild-2026-12-04-12-45,\n   asset ffmpeg-N-129501-g48f73e9288-linux64-gpl.tar.xz\
+    \ (64830116 байт).\n   sha256 0907430ea01f1f18dfda073c2c8aef8b43899828ecae9795324a8a97a4ee11bb\
+    \ посчитан\n   по скачанному файлу и совпал с полем digest в API релиза GitHub.\
+    \ Раскладка\n   архива прежняя: <каталог>/bin/ffmpeg и <каталог>/bin/ffprobe —\
+    \ установщик\n   находит их сам (rglob), имя каталога в пути не значит.\n6) Размер\
+    \ hint ffmpeg меняется: архив стал 61.8 МиБ вместо прежних 151 МиБ.\n7) Переносимый\
+    \ CPython: сборка 20261110 → 20261201, версия 3.12.16 та же\n   (в релизе 20261201\
+    \ других 3.12.x нет), URL собирается из версии и сборки.\n8) appimagetool: релиз\
+    \ continuous — версии нет, адрес один и тот же; менять нечего."
+  url: https://pypi.org/pypi/gallery-dl/json
+  version: 'состояние на 2026-12-05: gallery-dl 1.32.22, yt-dlp 2026.11.23, yt-dlp-ejs
+    0.8.0, deno v2.9.8, BtbN ffmpeg autobuild-2026-12-04-12-45, python-build-standalone
+    20261201'
+  currency_evidence: "Проверено запросами к живым источникам в этой сессии (2026-12-05):\n\
+    * PyPI JSON API: gallery-dl — latest 1.32.22 (выложен 2026-12-04T17:39Z);\n  yt-dlp\
+    \ — latest 2026.11.23 (2026-11-23T23:50Z); yt-dlp-ejs — latest 0.8.0 (2026-03-17T22:49Z);\n\
+    * GitHub releases API: denoland/deno — latest v2.9.8 (2026-10-21);\n  BtbN/FFmpeg-Builds\
+    \ — последняя сборка autobuild-2026-12-04-12-45 (2026-12-04T12:45Z);\n* astral-sh/python-build-standalone\
+    \ — релиз 20261201 содержит cpython-3.12.16+20261201;\n* AppImage/AppImageKit\
+    \ — релиз continuous, адрес один и тот же и не версионируется."
+  topics:
+  - 'PyPI JSON API: /pypi/<пакет>/json — поле info.version и даты выкладки'
+  - 'GitHub releases API: /repos/<владелец>/<репозиторий>/releases/latest — тег и
+    дата'
+  - 'BtbN/FFmpeg-Builds: имя asset''а ffmpeg-N-<счётчик>-g<коммит>-linux64-gpl.tar.xz'
+  - 'python-build-standalone: имя asset''а cpython-<версия>+<сборка>-<платформа>-install_only_stripped.tar.gz'
+  - 'sha256 файла: sha256sum скачанного файла; у GitHub есть поле digest в API релиза'
+  deprecated_apis: []
+  applies_to:
+  - package: pyinstaller
+    version: '6.22'
+  recorded_at: '2026-12-05T11:56:36+00:00'
+- id: SRC-K2
+  phase: код
+  kind: api
+  title: 'Версия пакета — единственный источник: кто её читает в коде и в сборке'
+  findings: "Что и где меняется в коде:\n1) Версия пакета: src/snipnest/__init__.py,\
+    \ строка __version__. Это единственное\n   место, где версия написана руками.\n\
+    2) Имена артефактов и адрес релиза не дублируются: packaging/common.sh читает\n\
+    \   версию функцией app_version и собирает из неё deb_name, appimage_name и\n\
+    \   release_url. Формат имён менять нельзя: на него завязаны README,\n   bin/check-dist.sh\
+    \ и сборщики.\n3) Сборщик установщика (packaging/build-installer.sh) кладёт в\
+    \ бандл\n   installer-build-info.json с версией и адресом релиза — оба собираются\
+    \ из\n   версии пакета, дублировать их в скрипте не нужно.\n4) README.md хранит\
+    \ имена артефактов для установки текстом — их надо обновить\n   на новую версию,\
+    \ иначе читатель увидит несуществующий файл.\n5) Тесты: tests/unit/test_packaging_scope.py\
+    \ ждёт версию релиза,\n   tests/e2e/test_release_scenario.py прогоняет проверку\
+    \ релиза и говорит\n   про её версию в тексте.\n6) Каталог компонентов (src/snipnest/components/catalog.py)\
+    \ — единственное\n   место, где закреплены версии компонентов, адреса и суммы.\n\
+    7) Минимальная glibc (packaging/abi.txt) и сборка переносимого Python и\n   appimagetool\
+    \ (packaging/common.sh) — соседние закрепления, они в этой\n   задаче обновляются\
+    \ по актуальности, формат имён артефактов не меняется.\n8) Модель предметной области\
+    \ (docs/ba/spec/app-spec) не трогается: релиз —\n   параметр окружения, а не поле\
+    \ модели; знаменатель остаётся 89/89."
+  url: https://github.com/rei-root/snipnest
+  version: репозиторий snipnest, ветка orch/024-release-0.2.5 (задача 024)
+  currency_evidence: 'Файлы репозитория прочитаны в этой сессии: src/snipnest/__init__.py,
+
+    packaging/common.sh (app_version, deb_name, appimage_name, release_url),
+
+    packaging/build-installer.sh (installer-build-info.json), packaging/build-deb.sh,
+
+    packaging/build-appimage.sh, packaging/build-onefile.sh, packaging/install-desktop-entry.sh,
+
+    packaging/snipnest.spec, packaging/snipnest.desktop, packaging/entry.py,
+
+    packaging/installer_entry.py, packaging/install-components.py, packaging/abi.txt,
+
+    bin/check-release-version.sh, bin/check-dist.sh, README.md.'
+  topics:
+  - 'единственный источник версии: src/snipnest/__init__.py (__version__)'
+  - 'производные имена: deb_name, appimage_name, release_url в packaging/common.sh'
+  - 'сведения о сборке внутри установщика: installer-build-info.json'
+  - 'проверка релиза: bin/check-release-version.sh (четыре критерия)'
+  deprecated_apis: []
+  applies_to:
+  - package: pyside6
+    version: '6.12'
+  recorded_at: '2026-12-05T11:56:36+00:00'

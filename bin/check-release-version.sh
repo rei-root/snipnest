@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Оракул задачи 019: релиз 0.2.4 собран из версии пакета.
+# Оракул задачи 024: релиз 0.2.5 собран из версии пакета.
 #
 # Возвращает 0 тогда и только тогда, когда критерии выполнены. Печатает имя
 # упавшего критерия и причину.
@@ -7,8 +7,8 @@ set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST="$ROOT/dist"
-EXPECTED_VERSION="0.2.4"
-OLD_VERSION="0.2.3"
+EXPECTED_VERSION="0.2.5"
+OLD_VERSION="0.2.4"
 
 FAILED=0
 
@@ -48,12 +48,14 @@ check_artifact_names() {
 }
 
 # 3. Прежней версии нигде не осталось.
+# Версия ищется литералом: иначе точка в ней ловит любой символ и проверка
+# падает на посторонних строках вроде «0x2244AA».
 check_no_old_version() {
     local found
-    found="$(grep -rn "$OLD_VERSION" \
+    found="$(grep -rnF "$OLD_VERSION" \
         --include='*.py' --include='*.md' --include='*.sh' --include='*.yml' \
         "$ROOT/src" "$ROOT/tests" "$ROOT/packaging" "$ROOT/README.md" \
-        "$ROOT/.github" 2>/dev/null | grep -v "$OLD_VERSION-" | head -3)"
+        "$ROOT/.github" 2>/dev/null | grep -vF "$OLD_VERSION-" | head -3)"
     if [[ -n "$found" ]]; then
         fail "прежней версии нигде не осталось" "$found"
     fi

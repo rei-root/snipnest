@@ -1,0 +1,72 @@
+tests:
+- id: T-release-version
+  layer: unit
+  covers:
+  - R3
+  - AC1
+  file: tests/unit/test_packaging_scope.py
+  fn: test_версия_приложения_соответствует_выпуску
+- id: T-release-components-pip
+  layer: unit
+  covers:
+  - R3
+  - AC1
+  file: tests/unit/test_components_versions.py
+  fn: test_закреплены_актуальные_версии_пакетов
+- id: T-release-components-archives
+  layer: unit
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/unit/test_components_versions.py
+  fn: test_закреплены_актуальные_релизы_архивов
+- id: T-release-components-sha
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_components_versions.py
+  fn: test_контрольные_суммы_заданы_верно
+- id: T-release-deb-name
+  layer: integration
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/integration/test_release_build.py
+  fn: test_имя_пакета_собрано_из_версии
+- id: T-release-image-name
+  layer: integration
+  covers:
+  - R3
+  - R4
+  file: tests/integration/test_release_build.py
+  fn: test_имя_образа_собрано_из_версии
+- id: T-release-url
+  layer: integration
+  covers:
+  - R3
+  - AC1
+  file: tests/integration/test_release_build.py
+  fn: test_адрес_релиза_ведёт_на_тег_версии
+- id: T-release-toolchain-python
+  layer: integration
+  covers:
+  - R3
+  - R4
+  - R5
+  file: tests/integration/test_packaging_toolchain.py
+  fn: test_переносимый_python_закреплён
+- id: T-release-toolchain-appimage
+  layer: integration
+  covers:
+  - R3
+  file: tests/integration/test_packaging_toolchain.py
+  fn: test_сборщик_appimage_закреплён
+- id: T-release-check
+  layer: e2e
+  covers:
+  - R3
+  - AC1
+  file: tests/e2e/test_release_scenario.py
+  fn: test_проверка_релиза_проходит

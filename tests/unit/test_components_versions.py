@@ -2,27 +2,66 @@
 
 Требования, которые закрывают эти проверки:
 
-* R1 — бизнес-контекст: YouTube отдаёт ролику только картинки, пока закреплена
-  сломанная версия yt-dlp — исправление пришло в 2026.11.23;
-* R4 — бизнес-правила: обновляется только yt-dlp, остальные компоненты остаются
-  на прежних версиях;
-* R6 — границы: провайдер PO-токена в задачу не входит.
+* R3 — требования: мастер компонентов обновлён на актуальные релизы;
+* R4 — бизнес-правила: версии берутся из существующих релизов PyPI и GitHub,
+  а контрольные суммы посчитаны по скачанному файлу;
+* AC1 — критерии приёмки: пять компонентов стоят на актуальных релизах.
+
+Суммы сверены с файлами релизов: deno — по архиву v2.9.8, ffmpeg — по сборке
+BtbN от 2026-12-04. Проверка n challenge живёт в tests/unit/test_components_catalog.py.
 """
 
 from __future__ import annotations
 
-from snipnest.components.catalog import component_by_id
+import re
+
+from snipnest.components.catalog import COMPONENTS, component_by_id
+
+#: Закреплённые версии пакетов: они стоят на актуальных релизах PyPI.
+#: gallery-dl обновлён в задаче 024; yt-dlp и yt-dlp-ejs уже стояли на последних.
+PIP_PACKAGES = {
+    "gallery-dl": "gallery-dl==1.32.22",
+    "yt-dlp": "yt-dlp==2026.11.23",
+    "yt-dlp-ejs": "yt-dlp-ejs==0.8.0",
+}
+
+#: Бинарные компоненты: адрес релиза и контрольная сумма скачанного файла.
+ARCHIVE_RELEASES = {
+    "deno": (
+        "https://github.com/denoland/deno/releases/download/v2.9.8/"
+        "deno-x86_64-unknown-linux-gnu.zip",
+        "e890975bc2549807bbcc0b584ffafda72cc7c93349dd99c80483dd784f6c4609",
+    ),
+    "ffmpeg": (
+        "https://github.com/BtbN/FFmpeg-Builds/releases/download/"
+        "autobuild-2026-12-04-12-45/ffmpeg-N-129501-g48f73e9288-linux64-gpl.tar.xz",
+        "0907430ea01f1f18dfda073c2c8aef8b43899828ecae9795324a8a97a4ee11bb",
+    ),
+}
+
+#: Контрольная сумма — это sha256: 64 шестнадцатеричных знака.
+SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
-def test_закреплена_версия_с_исправлением_n_challenge() -> None:
-    """R1: закреплена ровно та версия, где исправлен n challenge."""
-    spec = component_by_id("yt-dlp")
-    assert spec is not None
-    assert spec.packages[0].split("==")[-1] == "2026.11.23"
+def test_закреплены_актуальные_версии_пакетов() -> None:
+    """R3, AC1: пакеты стоят на актуальных релизах PyPI."""
+    for component_id, package in PIP_PACKAGES.items():
+        spec = component_by_id(component_id)
+        assert spec is not None, f"{component_id}: нет в каталоге"
+        assert spec.packages == (package,), f"{component_id}: закреплено {spec.packages}"
 
 
-def test_версия_gallery_dl_осталась_прежней() -> None:
-    """R4, R6: обновляется только yt-dlp — остальные компоненты не трогаем."""
-    spec = component_by_id("gallery-dl")
-    assert spec is not None
-    assert spec.packages == ("gallery-dl==1.32.20",)
+def test_закреплены_актуальные_релизы_архивов() -> None:
+    """R3, R4, AC1: бинарные компоненты стоят на актуальных релизах GitHub."""
+    for component_id, (url, sha256) in ARCHIVE_RELEASES.items():
+        spec = component_by_id(component_id)
+        assert spec is not None, f"{component_id}: нет в каталоге"
+        assert spec.url == url, f"{component_id}: другой адрес"
+        assert spec.sha256 == sha256, f"{component_id}: другая контрольная сумма"
+
+
+def test_контрольные_суммы_заданы_верно() -> None:
+    """R4: сумма — это sha256 файла: 64 шестнадцатеричных знака."""
+    for spec in COMPONENTS:
+        if spec.sha256:
+            assert SHA256_RE.match(spec.sha256), f"{spec.id}: сумма не sha256"
