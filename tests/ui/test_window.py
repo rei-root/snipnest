@@ -81,16 +81,19 @@ def test_область_лога_называется_лог(window: MainWindow)
     assert window._log.title == "Лог"
 
 
-def test_в_окне_только_поле_ссылки(window: MainWindow) -> None:
-    """R6: поиск, логин и пароль в задачу не входят — редактируемое поле одно.
+def test_в_окне_поле_ссылки_и_поиск_по_списку(window: MainWindow) -> None:
+    """R6: логин и пароль в задачу не входят — редактируемых полей два.
 
-    Проверяется вкладка «Загрузки»: у конвертера свои поля (формат,
-    качество, метаданные), но поиска и логина нет и там.
+    Проверяется вкладка «Загрузки»: поле ссылки и поиск по списку
+    загрузок. У конвертера свои поля (формат, качество, метаданные),
+    но поиска и логина нет и там.
     """
     downloads = window.tabs.widget(0)
     editable = [edit for edit in downloads.findChildren(QLineEdit) if not edit.isReadOnly()]
-    assert len(editable) == 1
-    assert "Ссылка" in editable[0].placeholderText()
+    placeholders = [edit.placeholderText() for edit in editable]
+    assert len(editable) == 2
+    assert any("Ссылка" in text for text in placeholders)
+    assert any("Поиск" in text for text in placeholders)
 
 
 def test_перетаскивание_ссылки_кладёт_её_в_поле(window: MainWindow) -> None:

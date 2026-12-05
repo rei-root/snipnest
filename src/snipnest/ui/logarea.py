@@ -135,7 +135,8 @@ class LogArea(QWidget):
         if self._selected_job == job_id:
             return
         self._selected_job = job_id
-        self._render()
+        if self.scope == SCOPE_SELECTED:
+            self._render()
 
     def clear(self) -> None:
         """Очистить текст лога: загрузки от этого не меняются."""

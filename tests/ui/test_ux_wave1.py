@@ -386,9 +386,12 @@ def test_кнопка_открыть_папку_открывает_папку_с
     assert opened == ["/tmp/out"]
 
 
-def test_поле_ссылки_остаётся_одним_и_однострочным(window: MainWindow) -> None:
-    """R4: вкладка «Загрузки» по-прежнему с одним редактируемым полем."""
+def test_поле_ссылки_остаётся_однострочным(window: MainWindow) -> None:
+    """R4: вкладка «Загрузки» — поле ссылки и поиск по списку загрузок."""
     downloads = window.tabs.widget(0)
     editable = [edit for edit in downloads.findChildren(QLineEdit) if not edit.isReadOnly()]
+    placeholders = [edit.placeholderText() for edit in editable]
 
-    assert len(editable) == 1
+    assert len(editable) == 2
+    assert any("Ссылка" in text for text in placeholders)
+    assert any("Поиск" in text for text in placeholders)

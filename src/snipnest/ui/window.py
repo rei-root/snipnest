@@ -286,7 +286,7 @@ class MainWindow(DropTargetMixin, QMainWindow):
 
     @property
     def log_text(self) -> str:
-        """Весь накопленный лог."""
+        """Видимый лог: все строки или строки выбранной загрузки."""
         return self._log.text
 
     @property
