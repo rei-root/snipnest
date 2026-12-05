@@ -1,5 +1,15 @@
 {
-  "context": {},
+  "context": {
+    "research_ids": [
+      "SRC-17",
+      "SRC-18",
+      "SRC-19",
+      "SRC-20",
+      "SRC-22",
+      "SRC-23",
+      "SRC-24"
+    ]
+  },
   "current_actor": "тестописатель",
   "pending_actions": [],
   "schema_version": 1,
