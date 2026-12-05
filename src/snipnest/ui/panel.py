@@ -10,6 +10,7 @@ from PySide6.QtCore import (
     QEasingCurve,
     QObject,
     QPropertyAnimation,
+    Qt,
     Signal,
 )
 from PySide6.QtGui import QBrush, QColor, QPalette
@@ -27,6 +28,8 @@ from PySide6.QtWidgets import (
 
 from ..jobs import DownloadJob, JobState
 from .files_list import FilesList
+from .job_filter_bar import JobFilterBar
+from .job_view import SORTABLE_COLUMNS, ListView
 from .models import JobRow, is_bot_check_error
 
 __all__ = ["JobsPanel"]
@@ -66,7 +69,16 @@ class _RowFade(QObject):
 
 
 class JobsPanel(QWidget):
-    """Список загрузок с прогрессом, скоростью, файлами и итогом."""
+    """Список загрузок с прогрессом, скоростью, файлами и итогом.
+
+    Строки списка можно сортировать по заголовку и отбирать фильтром и
+    поиском. Порядок строк таблицы и порядок загрузок связаны по
+    идентификатору загрузки, поэтому отбор и сортировка не разъезжают
+    выбор строки и действия над ней.
+    """
+
+    #: Выбор изменился: несёт идентификатор загрузки или None.
+    selection_changed = Signal(object)
 
     def __init__(
         self,
@@ -94,6 +106,8 @@ class JobsPanel(QWidget):
         self._on_components = on_components or (lambda: None)
         self._rows: dict[str, JobRow] = {}
         self._order: list[str] = []
+        self._display: list[str] = []
+        self._view = ListView()
         self._jobs: dict[str, DownloadJob] = {}
         self._fades: dict[str, _RowFade] = {}
 
@@ -110,6 +124,11 @@ class JobsPanel(QWidget):
         self._empty_hint.setWordWrap(True)
         layout.addWidget(self._empty_hint)
 
+        self._filter_bar = JobFilterBar(self)
+        self._filter_bar.filter_changed.connect(self._on_filter_changed)
+        self._filter_bar.search_changed.connect(self._on_search_changed)
+        layout.addWidget(self._filter_bar)
+
         self._table = QTableWidget(0, len(_COLUMNS), self)
         self._table.setHorizontalHeaderLabels(_COLUMNS)
         self._table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -119,6 +138,7 @@ class JobsPanel(QWidget):
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         for index in range(1, len(_COLUMNS)):
             header.setSectionResizeMode(index, QHeaderView.ResizeMode.ResizeToContents)
+        header.sectionClicked.connect(self._on_header_clicked)
         self._table.itemSelectionChanged.connect(self._on_selection_changed)
         layout.addWidget(self._table)
 
@@ -157,8 +177,34 @@ class JobsPanel(QWidget):
         return len(self._order)
 
     def job_ids(self) -> list[str]:
-        """Идентификаторы загрузок в порядке показа."""
+        """Идентификаторы загрузок в порядке добавления."""
         return list(self._order)
+
+    def visible_job_ids(self) -> list[str]:
+        """Идентификаторы показанных загрузок в порядке показа."""
+        return list(self._display)
+
+    def shown_count(self) -> int:
+        """Сколько загрузок показано в списке."""
+        return len(self._display)
+
+    def sort_by(self, column: str) -> None:
+        """Отсортировать список по колонке; повторный клик меняет направление."""
+        if column not in SORTABLE_COLUMNS:
+            return
+        self._view.toggle_sort(column)
+        self._apply_view()
+        self._show_sort_indicator(column)
+
+    def set_filter(self, mode: str) -> None:
+        """Выбрать фильтр списка: все / активные / ошибки / завершённые."""
+        index = self._filter_bar.filter_combo.findData(mode)
+        if index >= 0:
+            self._filter_bar.filter_combo.setCurrentIndex(index)
+
+    def set_search(self, text: str) -> None:
+        """Искать загрузки по подстроке в ссылке."""
+        self._filter_bar.search_edit.setText(text)
 
     def row_for(self, job_id: str) -> JobRow | None:
         """Строка загрузки по идентификатору."""
@@ -173,8 +219,11 @@ class JobsPanel(QWidget):
             destination=job.destination,
         )
         self._order.append(job.job_id)
-        self._table.insertRow(self._table.rowCount())
-        self._render_row(job.job_id)
+        previous = list(self._display)
+        selected = self.selected_job_id()
+        self._refresh_display()
+        if self._display != previous:
+            self._rebuild_table(selected)
         self._start_row_fade(job.job_id)
         self._refresh_empty_hint()
 
@@ -199,9 +248,9 @@ class JobsPanel(QWidget):
 
     def _apply_row_opacity(self, job_id: str, value: float) -> None:
         """Сделать текст строки прозрачнее или плотнее."""
-        if job_id not in self._order:
+        if job_id not in self._display:
             return
-        index = self._order.index(job_id)
+        index = self._display.index(job_id)
         color = QColor(self.palette().color(QPalette.ColorRole.WindowText))
         color.setAlphaF(min(1.0, max(0.0, value)))
         brush = QBrush(color)
@@ -214,14 +263,21 @@ class JobsPanel(QWidget):
         """Перерисовать строку по текущему состоянию загрузки."""
         if job_id not in self._rows:
             return
-        self._render_row(job_id)
+        previous = list(self._display)
+        selected = self.selected_job_id()
+        self._refresh_display()
+        if self._display != previous:
+            self._rebuild_table(selected)
+            return
+        if job_id in self._display:
+            self._render_row(job_id)
 
     def selected_job_id(self) -> str | None:
         """Идентификатор выбранной загрузки."""
         row = self._table.currentRow()
-        if row < 0 or row >= len(self._order):
+        if row < 0 or row >= len(self._display):
             return None
-        return self._order[row]
+        return self._display[row]
 
     def selected_file_names(self) -> list[str]:
         """Имена файлов выбранной загрузки."""
@@ -230,12 +286,11 @@ class JobsPanel(QWidget):
     def remove_jobs(self, job_ids: list[str]) -> int:
         """Убрать строки загрузок из списка. Вернуть, сколько убрано."""
         removed = 0
+        selected = self.selected_job_id()
         for job_id in job_ids:
             if job_id not in self._order:
                 continue
-            index = self._order.index(job_id)
-            self._table.removeRow(index)
-            del self._order[index]
+            self._order.remove(job_id)
             self._rows.pop(job_id, None)
             self._jobs.pop(job_id, None)
             fade = self._fades.pop(job_id, None)
@@ -243,7 +298,8 @@ class JobsPanel(QWidget):
                 fade.deleteLater()
             removed += 1
         if removed:
-            self._refresh_empty_hint()
+            self._refresh_display()
+            self._rebuild_table(selected)
             self._update_list_buttons()
         return removed
 
@@ -302,7 +358,7 @@ class JobsPanel(QWidget):
 
     def _render_row(self, job_id: str) -> None:
         row = self._rows[job_id]
-        index = self._order.index(job_id)
+        index = self._display.index(job_id)
         values = (
             row.url,
             row.state_cell_label,
@@ -319,18 +375,25 @@ class JobsPanel(QWidget):
             item.setText(value)
             item.setToolTip(row.summary())
         self._table.resizeRowsToContents()
-        self._update_buttons(row)
+        self._update_buttons()
         self._update_list_buttons()
         self._update_error_actions()
         if self.selected_job_id() == job_id:
             self._refresh_files()
 
-    def _update_buttons(self, row: JobRow) -> None:
-        job = self._jobs.get(row.job_id)
+    def _update_buttons(self) -> None:
+        """Кнопки «Остановить» и «Повторить» — по выбранной строке."""
+        row = self._selected_row()
+        job = self._jobs.get(row.job_id) if row is not None else None
         can_cancel = job.can_cancel() if job is not None else False
         can_retry = job.can_retry() if job is not None else False
         self._cancel_button.setEnabled(can_cancel)
         self._retry_button.setEnabled(can_retry)
+
+    def _selected_row(self) -> JobRow | None:
+        """Строка выбранной загрузки."""
+        job_id = self.selected_job_id()
+        return self._rows.get(job_id) if job_id is not None else None
 
     def _update_error_actions(self) -> None:
         """Действия на упавшей строке: cookies и лог."""
@@ -357,7 +420,59 @@ class JobsPanel(QWidget):
     def _on_selection_changed(self) -> None:
         """Выбор изменился: обновить файлы и действия упавшей строки."""
         self._refresh_files()
+        self._update_buttons()
         self._update_error_actions()
+        self.selection_changed.emit(self.selected_job_id())
+
+    def _on_header_clicked(self, index: int) -> None:
+        """Клик по заголовку: сортировка по этой колонке."""
+        if not 0 <= index < len(_COLUMNS):
+            return
+        self.sort_by(_COLUMNS[index])
+
+    def _on_filter_changed(self, mode: str) -> None:
+        """Фильтр изменился: показать загрузки одного вида."""
+        self._view.filter_mode = mode
+        self._apply_view()
+
+    def _on_search_changed(self, text: str) -> None:
+        """Поиск изменился: оставить загрузки с подстрокой в ссылке."""
+        self._view.search = text
+        self._apply_view()
+
+    def _show_sort_indicator(self, column: str) -> None:
+        """Показать в заголовке, по какой колонке идёт сортировка."""
+        header = self._table.horizontalHeader()
+        index = _COLUMNS.index(column)
+        order = (
+            Qt.SortOrder.DescendingOrder if self._view.descending else Qt.SortOrder.AscendingOrder
+        )
+        header.setSortIndicator(index, order)
+
+    def _refresh_display(self) -> None:
+        """Пересчитать, какие загрузки видны и в каком порядке."""
+        self._display = self._view.order(self._order, self._rows)
+
+    def _apply_view(self) -> None:
+        """Пересчитать отбор и показать строки заново, сохранив выбор."""
+        selected = self.selected_job_id()
+        self._refresh_display()
+        self._rebuild_table(selected)
+
+    def _rebuild_table(self, selected: str | None) -> None:
+        """Перестроить таблицу под текущий отбор и порядок строк."""
+        self._table.setRowCount(0)
+        for job_id in self._display:
+            self._table.insertRow(self._table.rowCount())
+            self._render_row(job_id)
+        if selected is not None and selected in self._display:
+            self._table.setCurrentCell(self._display.index(selected), 0)
+        self._filter_bar.set_counts(len(self._display), len(self._order))
+        self._refresh_empty_hint()
+        for job_id in self._display:
+            fade = self._fades.get(job_id)
+            if fade is not None:
+                self._apply_row_opacity(job_id, fade.opacity)
 
     def _refresh_files(self) -> None:
         """Показать файлы выбранной загрузки."""

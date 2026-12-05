@@ -46,6 +46,7 @@ from .imaging import convert_image
 from .link_edit import split_links
 from .link_preview import describe_link
 from .logarea import LogArea
+from .logbuffer import short_link
 from .menus import AppMenuBar
 from .models import JobRow, plural_downloads
 from .notifier import Notifier
@@ -190,6 +191,7 @@ class MainWindow(DropTargetMixin, QMainWindow):
         )
         self._controls.open_destination_button.clicked.connect(self._open_destination_folder)
         self._log.toggle_button.toggled.connect(self._on_log_button_toggled)
+        self._panel.selection_changed.connect(self._on_panel_selection_changed)
         self._bridge.events_ready.connect(self._drain_events)
         self._controls.link_edit.textChanged.connect(self._on_link_changed)
         self._controls.format_selector.changed.connect(self._on_format_changed)
@@ -238,6 +240,11 @@ class MainWindow(DropTargetMixin, QMainWindow):
     def _on_exit(self) -> None:
         """Пункт меню «Выход»: закрыть окно."""
         self.close()
+
+    def _on_panel_selection_changed(self, job_id: object) -> None:
+        """Выбрана другая загрузка: лог покажет её строки."""
+        selected = str(job_id) if isinstance(job_id, str) and job_id else None
+        self._log.set_selected_job(selected)
 
     def _on_log_toggled(self, visible: bool) -> None:
         """Пункт меню «Показать лог»: показать или свернуть область лога."""
@@ -535,9 +542,11 @@ class MainWindow(DropTargetMixin, QMainWindow):
 
     # -- вспомогательное ----------------------------------------------------
 
-    def _append_log(self, text: str) -> None:
-        """Дописать строку в лог."""
-        self._log.append(text)
+    def _append_log(self, text: str, job_id: str) -> None:
+        """Дописать строку в лог: с пометкой, чья это строка."""
+        row = self._panel.row_for(job_id)
+        label = short_link(row.url) if row is not None else ""
+        self._log.append(text, job_id=job_id, label=label)
 
     def _set_status(self, text: str) -> None:
         """Обновить строку статуса."""
@@ -668,8 +677,8 @@ class MainWindow(DropTargetMixin, QMainWindow):
         super().closeEvent(event)
 
     def _has_active_jobs(self) -> bool:
-        """Есть ли загрузки, которые ещё идут."""
-        return self._panel.running_count() > 0
+        """Есть ли загрузки, которые ещё идут или стоят в очереди."""
+        return self._panel.active_count() > 0
 
     def _confirm_close(self) -> bool:
         """Спросить владельца, закрывать ли приложение. True — закрывать."""
