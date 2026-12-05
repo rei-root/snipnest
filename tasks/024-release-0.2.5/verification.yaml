@@ -1,0 +1,55 @@
+task_id: 024-release-0.2.5
+ts: '2026-12-05T12:19:12+00:00'
+layer1:
+  status: pass
+  items:
+  - id: AC1
+    verified: true
+layer2:
+  status: pass
+  uncovered: []
+  covered_by_layer_test:
+  - AC1
+  - R1
+  - R2
+  - R3
+  - R4
+  - R5
+  - R6
+  covered_by_oracle_only: []
+layer3:
+  status: pass
+  e2e_test_ids:
+  - T-release-check
+pytest_result:
+  exit_code: 0
+  argv:
+  - /home/sato/Документы/snipnest/.delta/worktrees/2v0n4cwx9da7/snipnest/.venv/bin/python
+  - -m
+  - pytest
+  - -q
+  - --tb=no
+  - --no-header
+  - -p
+  - no:cacheprovider
+  - tests/unit/test_packaging_scope.py::test_версия_приложения_соответствует_выпуску
+  - tests/unit/test_components_versions.py::test_закреплены_актуальные_версии_пакетов
+  - tests/unit/test_components_versions.py::test_закреплены_актуальные_релизы_архивов
+  - tests/unit/test_components_versions.py::test_контрольные_суммы_заданы_верно
+  - tests/integration/test_release_build.py::test_имя_пакета_собрано_из_версии
+  - tests/integration/test_release_build.py::test_имя_образа_собрано_из_версии
+  - tests/integration/test_release_build.py::test_адрес_релиза_ведёт_на_тег_версии
+  - tests/integration/test_packaging_toolchain.py::test_переносимый_python_закреплён
+  - tests/integration/test_packaging_toolchain.py::test_сборщик_appimage_закреплён
+  - tests/e2e/test_release_scenario.py::test_проверка_релиза_проходит
+  - tests/unit/test_scope.py::test_приложение_локальное_и_однопользовательское
+  - tests/unit/test_packaging_scope.py::test_другие_платформы_не_входят
+  - tests/spec_mini/run_denominator.py::run
+  stdout_tail: ".............                                                    \
+    \        [100%]\n=============================== warnings summary ===============================\n\
+    tests/spec_mini/run_denominator.py::run\n  /home/sato/.local/share/uv/tools/skill-for-ai-orch/lib/python3.12/site-packages/_pytest/python.py:191:\
+    \ PytestReturnNotNoneWarning: Test functions should return None, but tests/spec_mini/run_denominator.py::run\
+    \ returned <class 'int'>.\n  Did you mean to use `assert` instead of `return`?\n\
+    \  See https://docs.pytest.org/en/stable/how-to/assert.html#return-not-none for\
+    \ more information.\n    warnings.warn(\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n"
+combined: accepted
