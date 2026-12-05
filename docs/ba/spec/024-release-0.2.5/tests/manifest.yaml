@@ -70,3 +70,22 @@ tests:
   - AC1
   file: tests/e2e/test_release_scenario.py
   fn: test_проверка_релиза_проходит
+- id: T-release-scope-local
+  layer: unit
+  covers:
+  - R1
+  - R2
+  file: tests/unit/test_scope.py
+  fn: test_приложение_локальное_и_однопользовательское
+- id: T-release-platforms
+  layer: unit
+  covers:
+  - R6
+  file: tests/unit/test_packaging_scope.py
+  fn: test_другие_платформы_не_входят
+- id: T-release-denominator
+  layer: unit
+  covers:
+  - R5
+  file: tests/spec_mini/run_denominator.py
+  fn: run

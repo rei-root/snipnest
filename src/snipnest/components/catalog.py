@@ -50,7 +50,7 @@ GALLERY_DL = ComponentSpec(
     kind=ComponentKind.PIP,
     binary="gallery-dl",
     module="gallery_dl",
-    packages=("gallery-dl==1.32.20",),
+    packages=("gallery-dl==1.32.22",),
     size_hint=16 * 1024 * 1024,
 )
 
@@ -100,10 +100,10 @@ FFMPEG = ComponentSpec(
     binary="ffmpeg",
     url=(
         "https://github.com/BtbN/FFmpeg-Builds/releases/download/"
-        "autobuild-2026-11-19-12-39/ffmpeg-N-129130-gcd39c36377-linux64-gpl.tar.xz"
+        "autobuild-2026-12-04-12-45/ffmpeg-N-129501-g48f73e9288-linux64-gpl.tar.xz"
     ),
-    sha256="faeb9f258c7b5f3c39ce173375268db8a365ee2badb5b50208caf5e48362c5d5",
-    size_hint=151 * 1024 * 1024,
+    sha256="0907430ea01f1f18dfda073c2c8aef8b43899828ecae9795324a8a97a4ee11bb",
+    size_hint=62 * 1024 * 1024,
     # ffprobe нужен yt-dlp для сведений о потоках; ffplay (плеер) не нужен.
     companions=("ffprobe",),
 )

@@ -14,7 +14,7 @@ RUNTIME_PYTHON="$RUNTIME_DIR/bin/python3"
 
 #: Переносимый CPython: приложение запускает им Python-компоненты.
 PYTHON_VERSION="3.12.16"
-PYTHON_BUILD="20261110"
+PYTHON_BUILD="20261201"
 PYTHON_URL="https://github.com/astral-sh/python-build-standalone/releases/download/${PYTHON_BUILD}/cpython-${PYTHON_VERSION}+${PYTHON_BUILD}-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"
 
 #: Сборщик AppImage. Образ не подписан: для этого нужен ключ.
