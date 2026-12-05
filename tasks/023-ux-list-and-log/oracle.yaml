@@ -1,0 +1,150 @@
+task_id: 023-ux-list-and-log
+oracle:
+  path: bin/check-ux-wave4.sh
+  command: bash bin/check-ux-wave4.sh
+  sha256: e89587c5ce48f50efab6f586a46d598de1755daadd717a82b7fc90b2f69e9f16
+  recorded_at: '2026-12-05T07:51:11+00:00'
+red_output: "==================================== ERRORS ====================================\n\
+  _________________ ERROR collecting tests/unit/test_ux_wave4.py _________________\n\
+  ImportError while importing test module '/tmp/snipnest-red4/tests/unit/test_ux_wave4.py'.\n\
+  Hint: make sure your test modules/packages have valid Python names.\nTraceback:\n\
+  tests/unit/test_ux_wave4.py:17: in <module>\n    from snipnest.ui.job_view import\
+  \ (\nE   ModuleNotFoundError: No module named 'snipnest.ui.job_view'\n__________________\
+  \ ERROR collecting tests/ui/test_ux_wave4.py __________________\nImportError while\
+  \ importing test module '/tmp/snipnest-red4/tests/ui/test_ux_wave4.py'.\nHint: make\
+  \ sure your test modules/packages have valid Python names.\nTraceback:\ntests/ui/test_ux_wave4.py:22:\
+  \ in <module>\n    from snipnest.ui.job_view import FILTER_ERRORS\nE   ModuleNotFoundError:\
+  \ No module named 'snipnest.ui.job_view'\n=========================== short test\
+  \ summary info ============================\nERROR tests/unit/test_ux_wave4.py\n\
+  ERROR tests/ui/test_ux_wave4.py\n!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during\
+  \ collection !!!!!!!!!!!!!!!!!!!!\nКРИТЕРИЙ НЕ ВЫПОЛНЕН: сортировка, отбор и лог\
+  \ работают — тесты задачи не зелёные\n\n==================================== ERRORS\
+  \ ====================================\n__________________ ERROR collecting tests/ui/test_ux_wave4.py\
+  \ __________________\nImportError while importing test module '/tmp/snipnest-red4/tests/ui/test_ux_wave4.py'.\n\
+  Hint: make sure your test modules/packages have valid Python names.\nTraceback:\n\
+  tests/ui/test_ux_wave4.py:22: in <module>\n    from snipnest.ui.job_view import\
+  \ FILTER_ERRORS\nE   ModuleNotFoundError: No module named 'snipnest.ui.job_view'\n\
+  _________________ ERROR collecting tests/unit/test_ux_wave4.py _________________\n\
+  ImportError while importing test module '/tmp/snipnest-red4/tests/unit/test_ux_wave4.py'.\n\
+  Hint: make sure your test modules/packages have valid Python names.\nTraceback:\n\
+  tests/unit/test_ux_wave4.py:17: in <module>\n    from snipnest.ui.job_view import\
+  \ (\nE   ModuleNotFoundError: No module named 'snipnest.ui.job_view'\n===========================\
+  \ short test summary info ============================\nERROR tests/ui/test_ux_wave4.py\n\
+  ERROR tests/unit/test_ux_wave4.py\n!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during\
+  \ collection !!!!!!!!!!!!!!!!!!!!\nКРИТЕРИЙ НЕ ВЫПОЛНЕН: весь набор тестов зелёный\
+  \ — падают тесты вне задачи\nI001 [*] Import block is un-sorted or un-formatted\n\
+  \  --> tests/ui/test_ux_wave4.py:13:1\n   |\n11 |   \"\"\"\n12 |\n13 | / from __future__\
+  \ import annotations\n14 | |\n15 | | from pathlib import Path\n16 | |\n17 | | import\
+  \ pytest\n18 | | from PySide6.QtWidgets import QApplication\n19 | |\n20 | | from\
+  \ snipnest.downloader import DownloadResult\n21 | | from snipnest.jobs import DownloadJob,\
+  \ JobState\n22 | | from snipnest.ui.job_view import FILTER_ERRORS\n23 | | from snipnest.ui.logarea\
+  \ import SCOPE_ALL, SCOPE_SELECTED, LogArea\n24 | | from snipnest.ui.panel import\
+  \ JobsPanel\n   | |_______________________________________^\nhelp: Organize imports\n\
+  \   |\n18 | from PySide6.QtWidgets import QApplication\n19 + from snipnest.ui.job_view\
+  \ import FILTER_ERRORS\n20 |\n21 | from snipnest.downloader import DownloadResult\n\
+  22 | from snipnest.jobs import DownloadJob, JobState\n   - from snipnest.ui.job_view\
+  \ import FILTER_ERRORS\n23 | from snipnest.ui.logarea import SCOPE_ALL, SCOPE_SELECTED,\
+  \ LogArea\n   |\n\nI001 [*] Import block is un-sorted or un-formatted\n  --> tests/unit/test_ux_wave4.py:12:1\n\
+  \   |\n10 |   \"\"\"\n11 |\n12 | / from __future__ import annotations\n13 | |\n\
+  14 | | from datetime import datetime\n15 | |\n16 | | from snipnest.jobs import JobState\n\
+  17 | | from snipnest.ui.job_view import (\n18 | |     FILTER_ACTIVE,\n19 | |   \
+  \  FILTER_ALL,\n20 | |     FILTER_DONE,\n21 | |     FILTER_ERRORS,\n22 | |     ListView,\n\
+  23 | | )\n24 | | from snipnest.ui.logbuffer import LogEntry, short_link, timestamp\n\
+  25 | | from snipnest.ui.models import JobRow\n   | |_____________________________________^\n\
+  help: Organize imports\n   |\n15 |\n   - from snipnest.jobs import JobState\n16\
+  \ | from snipnest.ui.job_view import (\n--------------------------------------------------------------------------------\n\
+  23 | from snipnest.ui.logbuffer import LogEntry, short_link, timestamp\n24 +\n25\
+  \ + from snipnest.jobs import JobState\n26 | from snipnest.ui.models import JobRow\n\
+  \   |\n\nFound 2 errors.\n[*] 2 fixable with `--fix`.\nКРИТЕРИЙ НЕ ВЫПОЛНЕН: линтер\
+  \ — ruff нашёл ошибки\n159 files already formatted\nSuccess: no issues found in\
+  \ 71 source files\nзнаменатель: 89\nпроверено: 89\nпропущено: 0\nдуг пройдено: 8\n\
+  код возврата: 1"
+passability: 'Тот же оракул на ветке orch/023-ux-list-and-log с реализацией печатает
+  «OK: волна 4 улучшений на месте» и возвращает 0. Проверяется: клик по заголовку
+  сортирует список (состояние, прогресс, скорость, ссылка), после сортировки выбранная
+  строка остаётся выбранной, а «Остановить» и «Повторить» действуют на её загрузку;
+  фильтр «только ошибки» оставляет только упавшие строки, счётчик рядом со списком
+  показывает «показано N из M», поиск по подстроке в ссылке оставляет подходящие строки
+  и складывается с фильтром; у каждой строки лога есть метка времени, в логе видно,
+  чья это строка (пометка хвоста ссылки), лог можно оставить только для выбранной
+  загрузки, скопировать в буфер и сохранить в файл, «Очистить» чистит только текст
+  лога и не трогает загрузки; закрытие окна при активной загрузке спрашивает подтверждения
+  и когда загрузка стоит в очереди, а не только когда выполняется. Полный набор тестов
+  зелёный, ruff и mypy — без замечаний, знаменатель обязательств 89/89. Тот же оракул
+  на состоянии до волны 4 (реализация убрана, тесты и сам оракул на месте) даёт красный
+  вывод выше: модулей snipnest.ui.job_view, snipnest.ui.job_filter_bar и snipnest.ui.logbuffer
+  ещё нет, поэтому тесты задачи падают при сборе, а общий набор разъезжается.'
+records:
+- id: O-ux-wave4
+  red_output: "==================================== ERRORS ====================================\n\
+    _________________ ERROR collecting tests/unit/test_ux_wave4.py _________________\n\
+    ImportError while importing test module '/tmp/snipnest-red4/tests/unit/test_ux_wave4.py'.\n\
+    Hint: make sure your test modules/packages have valid Python names.\nTraceback:\n\
+    tests/unit/test_ux_wave4.py:17: in <module>\n    from snipnest.ui.job_view import\
+    \ (\nE   ModuleNotFoundError: No module named 'snipnest.ui.job_view'\n__________________\
+    \ ERROR collecting tests/ui/test_ux_wave4.py __________________\nImportError while\
+    \ importing test module '/tmp/snipnest-red4/tests/ui/test_ux_wave4.py'.\nHint:\
+    \ make sure your test modules/packages have valid Python names.\nTraceback:\n\
+    tests/ui/test_ux_wave4.py:22: in <module>\n    from snipnest.ui.job_view import\
+    \ FILTER_ERRORS\nE   ModuleNotFoundError: No module named 'snipnest.ui.job_view'\n\
+    =========================== short test summary info ============================\n\
+    ERROR tests/unit/test_ux_wave4.py\nERROR tests/ui/test_ux_wave4.py\n!!!!!!!!!!!!!!!!!!!\
+    \ Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!!\nКРИТЕРИЙ НЕ ВЫПОЛНЕН:\
+    \ сортировка, отбор и лог работают — тесты задачи не зелёные\n\n====================================\
+    \ ERRORS ====================================\n__________________ ERROR collecting\
+    \ tests/ui/test_ux_wave4.py __________________\nImportError while importing test\
+    \ module '/tmp/snipnest-red4/tests/ui/test_ux_wave4.py'.\nHint: make sure your\
+    \ test modules/packages have valid Python names.\nTraceback:\ntests/ui/test_ux_wave4.py:22:\
+    \ in <module>\n    from snipnest.ui.job_view import FILTER_ERRORS\nE   ModuleNotFoundError:\
+    \ No module named 'snipnest.ui.job_view'\n_________________ ERROR collecting tests/unit/test_ux_wave4.py\
+    \ _________________\nImportError while importing test module '/tmp/snipnest-red4/tests/unit/test_ux_wave4.py'.\n\
+    Hint: make sure your test modules/packages have valid Python names.\nTraceback:\n\
+    tests/unit/test_ux_wave4.py:17: in <module>\n    from snipnest.ui.job_view import\
+    \ (\nE   ModuleNotFoundError: No module named 'snipnest.ui.job_view'\n===========================\
+    \ short test summary info ============================\nERROR tests/ui/test_ux_wave4.py\n\
+    ERROR tests/unit/test_ux_wave4.py\n!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during\
+    \ collection !!!!!!!!!!!!!!!!!!!!\nКРИТЕРИЙ НЕ ВЫПОЛНЕН: весь набор тестов зелёный\
+    \ — падают тесты вне задачи\nI001 [*] Import block is un-sorted or un-formatted\n\
+    \  --> tests/ui/test_ux_wave4.py:13:1\n   |\n11 |   \"\"\"\n12 |\n13 | / from\
+    \ __future__ import annotations\n14 | |\n15 | | from pathlib import Path\n16 |\
+    \ |\n17 | | import pytest\n18 | | from PySide6.QtWidgets import QApplication\n\
+    19 | |\n20 | | from snipnest.downloader import DownloadResult\n21 | | from snipnest.jobs\
+    \ import DownloadJob, JobState\n22 | | from snipnest.ui.job_view import FILTER_ERRORS\n\
+    23 | | from snipnest.ui.logarea import SCOPE_ALL, SCOPE_SELECTED, LogArea\n24\
+    \ | | from snipnest.ui.panel import JobsPanel\n   | |_______________________________________^\n\
+    help: Organize imports\n   |\n18 | from PySide6.QtWidgets import QApplication\n\
+    19 + from snipnest.ui.job_view import FILTER_ERRORS\n20 |\n21 | from snipnest.downloader\
+    \ import DownloadResult\n22 | from snipnest.jobs import DownloadJob, JobState\n\
+    \   - from snipnest.ui.job_view import FILTER_ERRORS\n23 | from snipnest.ui.logarea\
+    \ import SCOPE_ALL, SCOPE_SELECTED, LogArea\n   |\n\nI001 [*] Import block is\
+    \ un-sorted or un-formatted\n  --> tests/unit/test_ux_wave4.py:12:1\n   |\n10\
+    \ |   \"\"\"\n11 |\n12 | / from __future__ import annotations\n13 | |\n14 | |\
+    \ from datetime import datetime\n15 | |\n16 | | from snipnest.jobs import JobState\n\
+    17 | | from snipnest.ui.job_view import (\n18 | |     FILTER_ACTIVE,\n19 | | \
+    \    FILTER_ALL,\n20 | |     FILTER_DONE,\n21 | |     FILTER_ERRORS,\n22 | | \
+    \    ListView,\n23 | | )\n24 | | from snipnest.ui.logbuffer import LogEntry, short_link,\
+    \ timestamp\n25 | | from snipnest.ui.models import JobRow\n   | |_____________________________________^\n\
+    help: Organize imports\n   |\n15 |\n   - from snipnest.jobs import JobState\n\
+    16 | from snipnest.ui.job_view import (\n--------------------------------------------------------------------------------\n\
+    23 | from snipnest.ui.logbuffer import LogEntry, short_link, timestamp\n24 +\n\
+    25 + from snipnest.jobs import JobState\n26 | from snipnest.ui.models import JobRow\n\
+    \   |\n\nFound 2 errors.\n[*] 2 fixable with `--fix`.\nКРИТЕРИЙ НЕ ВЫПОЛНЕН: линтер\
+    \ — ruff нашёл ошибки\n159 files already formatted\nSuccess: no issues found in\
+    \ 71 source files\nзнаменатель: 89\nпроверено: 89\nпропущено: 0\nдуг пройдено:\
+    \ 8\nкод возврата: 1"
+  passability: 'Тот же оракул на ветке orch/023-ux-list-and-log с реализацией печатает
+    «OK: волна 4 улучшений на месте» и возвращает 0. Проверяется: клик по заголовку
+    сортирует список (состояние, прогресс, скорость, ссылка), после сортировки выбранная
+    строка остаётся выбранной, а «Остановить» и «Повторить» действуют на её загрузку;
+    фильтр «только ошибки» оставляет только упавшие строки, счётчик рядом со списком
+    показывает «показано N из M», поиск по подстроке в ссылке оставляет подходящие
+    строки и складывается с фильтром; у каждой строки лога есть метка времени, в логе
+    видно, чья это строка (пометка хвоста ссылки), лог можно оставить только для выбранной
+    загрузки, скопировать в буфер и сохранить в файл, «Очистить» чистит только текст
+    лога и не трогает загрузки; закрытие окна при активной загрузке спрашивает подтверждения
+    и когда загрузка стоит в очереди, а не только когда выполняется. Полный набор
+    тестов зелёный, ruff и mypy — без замечаний, знаменатель обязательств 89/89. Тот
+    же оракул на состоянии до волны 4 (реализация убрана, тесты и сам оракул на месте)
+    даёт красный вывод выше: модулей snipnest.ui.job_view, snipnest.ui.job_filter_bar
+    и snipnest.ui.logbuffer ещё нет, поэтому тесты задачи падают при сборе, а общий
+    набор разъезжается.'

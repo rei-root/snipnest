@@ -1,1 +1,115 @@
-tests: []
+tests:
+- id: T-ux4-filter-errors
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_ux_wave4.py
+  fn: test_фильтр_ошибок_оставляет_только_упавшие
+- id: T-ux4-filter-active
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_ux_wave4.py
+  fn: test_фильтр_активных_берёт_очередь_и_выполняющиеся
+- id: T-ux4-filter-done
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_ux_wave4.py
+  fn: test_фильтр_завершённых_берёт_только_завершённые
+- id: T-ux4-search
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_ux_wave4.py
+  fn: test_поиск_ищет_подстроку_в_ссылке_без_регистра
+- id: T-ux4-search-with-filter
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_ux_wave4.py
+  fn: test_поиск_и_фильтр_складываются
+- id: T-ux4-sort-state
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_ux_wave4.py
+  fn: test_сортировка_по_состоянию_идёт_по_порядку_домена
+- id: T-ux4-sort-speed
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_ux_wave4.py
+  fn: test_сортировка_по_скорости_идёт_по_байтам
+- id: T-ux4-sort-link
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_ux_wave4.py
+  fn: test_сортировка_по_ссылке_идёт_по_алфавиту
+- id: T-ux4-short-link
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_ux_wave4.py
+  fn: test_короткая_метка_ссылки_берёт_хвост_адреса
+- id: T-ux4-log-line
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_ux_wave4.py
+  fn: test_строка_лога_имеет_время_и_пометку
+- id: T-ux4-selection-survives
+  layer: integration
+  covers:
+  - R3
+  file: tests/integration/test_ux_wave4.py
+  fn: test_после_сортировки_выбранная_загрузка_остаётся_выбранной
+- id: T-ux4-files-after-sort
+  layer: integration
+  covers:
+  - R3
+  file: tests/integration/test_ux_wave4.py
+  fn: test_после_сортировки_показываются_файлы_выбранной_загрузки
+- id: T-ux4-counter
+  layer: integration
+  covers:
+  - R3
+  file: tests/integration/test_ux_wave4.py
+  fn: test_счётчик_рядом_со_списком_показывает_показано_из_всех
+- id: T-ux4-log-label
+  layer: integration
+  covers:
+  - R3
+  file: tests/integration/test_ux_wave4.py
+  fn: test_в_логе_видно_чья_это_строка
+- id: T-ux4-log-scope
+  layer: integration
+  covers:
+  - R3
+  file: tests/integration/test_ux_wave4.py
+  fn: test_лог_показывает_строки_только_выбранной_загрузки
+- id: T-ux4-close-queued
+  layer: integration
+  covers:
+  - R4
+  - AC1
+  file: tests/integration/test_ux_wave4.py
+  fn: test_закрытие_при_загрузке_в_очереди_спрашивает
+- id: T-ux4-scenario
+  layer: e2e
+  covers:
+  - R3
+  - R4
+  - R5
+  - AC1
+  file: tests/e2e/test_ux_wave4.py
+  fn: test_сценарий_сортировки_отбора_и_лога
+- id: T-ux4-scope-local
+  layer: unit
+  covers:
+  - R1
+  - R2
+  - R6
+  file: tests/unit/test_scope.py
+  fn: test_приложение_локальное_и_однопользовательское
