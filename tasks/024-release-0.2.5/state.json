@@ -1,6 +1,6 @@
 {
   "context": {
-    "last_ba_input": "Пользователь один — владелец: он же заказчик, он же владелец репозитория, он же решает, какая версия выходит и что попадает в релиз. Публикаций нет, новых ролей и внешних сервисов не появляется: релиз публикуется тем же конвейером CI на его же репозитории, доступ к которому у него уже есть.",
+    "last_ba_input": "1) Версия пакета — 0.2.5. 2) Прежней версии 0.2.4 не остаётся нигде: ни в src/, ни в tests/, ни в packaging/, ни в README.md, ни в .github/ — так требует критерий check_no_old_version в bin/check-release-version.sh. 3) bin/check-release-version.sh переписан под новую версию: EXPECTED_VERSION=\"0.2.5\", OLD_VERSION=\"0.2.4\". 4) В README имя пакета для установки — snipnest_0.2.5_amd64.deb, а имя образа — snipnest-0.2.5-linux-glibc-2.38-x86_64.AppImage. 5) tests/unit/test_packaging_scope.py ждёт версию 0.2.5; tests/e2e/test_release_scenario.py говорит про новую версию. 6) Мастер компонентов внутри приложения (src/snipnest/components/catalog.py) обновлён на актуальные релизы: gallery-dl, yt-dlp, yt-dlp-ejs, deno, ffmpeg — с настоящими адресами загрузки и sha256. 7) Сборочные заготовки в packaging/ (переносимый CPython, appimagetool) проверены: нужные версии существуют. 8) Формат имён артефактов не ломается: на них завязаны README и bin/check-dist.sh.",
     "research_ids": [
       "SRC-I1",
       "SRC-C1"
