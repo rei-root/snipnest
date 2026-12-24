@@ -1,6 +1,6 @@
-"""Настройки приложения: папка сохранения и токен Pinterest.
+"""Настройки приложения: папки сохранения, токены, форматы.
 
-Путь хранится в конфиге рядом с другими настройками. Токен — в системном
+Пути хранятся в конфиге рядом с другими настройками. Токены — в системном
 хранилище (keyring), а не в открытом файле.
 """
 
@@ -12,13 +12,20 @@ from pathlib import Path
 
 import keyring
 
-from .formats import DEFAULT_AUDIO_FORMAT, DEFAULT_IMAGE_FORMAT, DEFAULT_VIDEO_FORMAT
+from .formats import (
+    DEFAULT_AUDIO_FORMAT,
+    DEFAULT_IMAGE_FORMAT,
+    DEFAULT_MUSIC_FORMAT,
+    DEFAULT_VIDEO_FORMAT,
+)
 
 __all__ = [
     "Settings",
     "DEFAULT_CONVERTER_PARALLEL",
     "DEFAULT_DESTINATION",
+    "DEFAULT_MUSIC_DESTINATION",
     "DEFAULT_THEME",
+    "DEFAULT_VIDEOS_DESTINATION",
     "DEFAULT_WINDOW_HEIGHT",
     "DEFAULT_WINDOW_POSITION",
     "DEFAULT_WINDOW_WIDTH",
@@ -28,10 +35,13 @@ __all__ = [
     "CONFIG_FILE",
     "KEYRING_SERVICE",
     "KEYRING_USERNAME",
+    "YANDEX_MUSIC_KEYRING_USERNAME",
     "parse_splitter_sizes",
 ]
 
 DEFAULT_DESTINATION = Path.home() / "Изображения" / "Pinterest"
+DEFAULT_VIDEOS_DESTINATION = Path.home() / "Видео" / "youtube"
+DEFAULT_MUSIC_DESTINATION = Path.home() / "Музыка" / "Яндекс.Музыка"
 
 #: Тема по умолчанию: пока владелец не выбрал, приложение следует системе.
 DEFAULT_THEME = "system"
@@ -51,6 +61,7 @@ CONFIG_FILE = CONFIG_DIR / "settings.json"
 
 KEYRING_SERVICE = "snipnest"
 KEYRING_USERNAME = "pinterest-token"
+YANDEX_MUSIC_KEYRING_USERNAME = "yandex-music-token"
 
 
 class KeyringStore:
@@ -118,10 +129,16 @@ class Settings:
         self,
         config_path: Path | None = None,
         secret_store: KeyringStore | FileSecretStore | None = None,
+        music_secret_store: KeyringStore | FileSecretStore | None = None,
     ) -> None:
         self._config_path = config_path or CONFIG_FILE
         self._secret_store = secret_store or KeyringStore()
+        self._music_secret_store = music_secret_store or KeyringStore(
+            username=YANDEX_MUSIC_KEYRING_USERNAME
+        )
         self.destination: str = str(DEFAULT_DESTINATION)
+        self.videos_destination: str = str(DEFAULT_VIDEOS_DESTINATION)
+        self.music_destination: str = str(DEFAULT_MUSIC_DESTINATION)
         self.gallery_dl_path: str = ""
         self.yt_dlp_path: str = ""
         self.cookies_browser: str = ""
@@ -129,6 +146,13 @@ class Settings:
         self.image_format: str = DEFAULT_IMAGE_FORMAT
         self.video_format: str = DEFAULT_VIDEO_FORMAT
         self.audio_format: str = DEFAULT_AUDIO_FORMAT
+        self.music_format: str = DEFAULT_MUSIC_FORMAT
+        self.music_name_artist: bool = True
+        self.music_name_title: bool = True
+        self.music_name_album: bool = False
+        self.music_name_track_number: bool = False
+        self.music_cover: bool = True
+        self.music_lyrics: bool = True
         self.theme: str = DEFAULT_THEME
         self.converter_image_target: str = "jpeg"
         self.converter_audio_target: str = "mp3"
@@ -160,6 +184,12 @@ class Settings:
         destination = data.get("destination")
         if isinstance(destination, str) and destination:
             self.destination = destination
+        videos_destination = data.get("videos_destination")
+        if isinstance(videos_destination, str) and videos_destination:
+            self.videos_destination = videos_destination
+        music_destination = data.get("music_destination")
+        if isinstance(music_destination, str) and music_destination:
+            self.music_destination = music_destination
         gallery_dl_path = data.get("gallery_dl_path")
         if isinstance(gallery_dl_path, str):
             self.gallery_dl_path = gallery_dl_path
@@ -181,6 +211,10 @@ class Settings:
         audio_format = data.get("audio_format")
         if isinstance(audio_format, str) and audio_format:
             self.audio_format = audio_format
+        music_format = data.get("music_format")
+        if isinstance(music_format, str) and music_format:
+            self.music_format = music_format
+        self._load_music_options(data)
         theme = data.get("theme")
         if isinstance(theme, str) and theme:
             self.theme = theme
@@ -214,6 +248,24 @@ class Settings:
         expanded = data.get("log_expanded")
         if isinstance(expanded, bool):
             self.log_expanded = expanded
+
+    def _load_music_options(self, data: dict[str, object]) -> None:
+        """Прочитать настройки Яндекс.Музыки: имя файла, обложку и текст песни.
+
+        Галочки читаются по отдельности: значение «не то» не должно ломать
+        настройки — молча остаётся то, что стояло.
+        """
+        for name in (
+            "music_name_artist",
+            "music_name_title",
+            "music_name_album",
+            "music_name_track_number",
+            "music_cover",
+            "music_lyrics",
+        ):
+            value = data.get(name)
+            if isinstance(value, bool):
+                setattr(self, name, value)
 
     def _load_converter(self, data: dict[str, object]) -> None:
         """Прочитать настройки конвертера.
@@ -260,6 +312,8 @@ class Settings:
         self._config_path.parent.mkdir(parents=True, exist_ok=True)
         data = {
             "destination": self.destination,
+            "videos_destination": self.videos_destination,
+            "music_destination": self.music_destination,
             "gallery_dl_path": self.gallery_dl_path,
             "yt_dlp_path": self.yt_dlp_path,
             "cookies_browser": self.cookies_browser,
@@ -267,6 +321,13 @@ class Settings:
             "image_format": self.image_format,
             "video_format": self.video_format,
             "audio_format": self.audio_format,
+            "music_format": self.music_format,
+            "music_name_artist": self.music_name_artist,
+            "music_name_title": self.music_name_title,
+            "music_name_album": self.music_name_album,
+            "music_name_track_number": self.music_name_track_number,
+            "music_cover": self.music_cover,
+            "music_lyrics": self.music_lyrics,
             "theme": self.theme,
             "converter_image_target": self.converter_image_target,
             "converter_audio_target": self.converter_audio_target,
@@ -312,5 +373,24 @@ class Settings:
         """Удалить токен Pinterest."""
         try:
             self._secret_store.delete()
+        except Exception:
+            return
+
+    @property
+    def yandex_music_token(self) -> str | None:
+        """Токен Яндекс.Музыки из системного хранилища."""
+        try:
+            return self._music_secret_store.get()
+        except Exception:
+            return None
+
+    def set_yandex_music_token(self, token: str) -> None:
+        """Сохранить токен Яндекс.Музыки."""
+        self._music_secret_store.set(token)
+
+    def clear_yandex_music_token(self) -> None:
+        """Удалить токен Яндекс.Музыки."""
+        try:
+            self._music_secret_store.delete()
         except Exception:
             return

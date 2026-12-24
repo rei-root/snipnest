@@ -1,13 +1,15 @@
 """Окно настроек: всё в одном месте.
 
-Те же значения, что и в меню «Файл», — собраны здесь: папка сохранения,
-токен Pinterest, cookies YouTube, пути к бинарникам и тема окраски.
+Те же значения, что и в меню «Файл», — собраны здесь: папки сохранения,
+токен Pinterest, cookies YouTube, пути к бинарникам, Яндекс.Музыка и тема
+окраски.
 """
 
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -50,6 +52,7 @@ class SettingsDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.addWidget(self._build_appearance())
         layout.addWidget(self._build_downloads())
+        layout.addWidget(self._build_yandex_music())
         layout.addWidget(self._build_converter())
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, parent=self)
@@ -77,19 +80,39 @@ class SettingsDialog(QDialog):
         return box
 
     def _build_downloads(self) -> QGroupBox:
-        """Раздел «Загрузка»: папка, токен, cookies и пути к бинарникам."""
+        """Раздел «Загрузка»: папки, токен, cookies и пути к бинарникам."""
         box = QGroupBox("Загрузка", self)
         layout = QVBoxLayout(box)
 
         self.destination_edit = QLineEdit(box)
         self.destination_edit.setReadOnly(True)
         destination_row = QHBoxLayout()
-        destination_row.addWidget(QLabel("Папка сохранения:", box))
+        destination_row.addWidget(QLabel("Папка для картинок:", box))
         destination_row.addWidget(self.destination_edit, 1)
         self.destination_button = QPushButton("Выбрать папку…", box)
         self.destination_button.clicked.connect(self._on_destination)
         destination_row.addWidget(self.destination_button)
         layout.addLayout(destination_row)
+
+        self.videos_edit = QLineEdit(box)
+        self.videos_edit.setReadOnly(True)
+        videos_row = QHBoxLayout()
+        videos_row.addWidget(QLabel("Папка для видео:", box))
+        videos_row.addWidget(self.videos_edit, 1)
+        self.videos_button = QPushButton("Выбрать папку…", box)
+        self.videos_button.clicked.connect(self._on_videos_destination)
+        videos_row.addWidget(self.videos_button)
+        layout.addLayout(videos_row)
+
+        self.music_edit = QLineEdit(box)
+        self.music_edit.setReadOnly(True)
+        music_row = QHBoxLayout()
+        music_row.addWidget(QLabel("Папка для музыки:", box))
+        music_row.addWidget(self.music_edit, 1)
+        self.music_button = QPushButton("Выбрать папку…", box)
+        self.music_button.clicked.connect(self._on_music_destination)
+        music_row.addWidget(self.music_button)
+        layout.addLayout(music_row)
 
         token_row = QHBoxLayout()
         token_row.addWidget(QLabel("Токен Pinterest:", box))
@@ -131,6 +154,55 @@ class SettingsDialog(QDialog):
 
         return box
 
+    def _build_yandex_music(self) -> QGroupBox:
+        """Раздел «Яндекс.Музыка»: токен, имя файла, обложка и текст песни."""
+        box = QGroupBox("Яндекс.Музыка", self)
+        layout = QVBoxLayout(box)
+
+        token_row = QHBoxLayout()
+        token_row.addWidget(QLabel("Токен Яндекс.Музыки:", box))
+        self.music_token_status = QLabel("", box)
+        token_row.addWidget(self.music_token_status, 1)
+        self.music_token_button = QPushButton("Получить токен…", box)
+        self.music_token_button.clicked.connect(self._on_music_token)
+        token_row.addWidget(self.music_token_button)
+        layout.addLayout(token_row)
+
+        name_label = QLabel("Имя файла:", box)
+        layout.addWidget(name_label)
+        name_row = QHBoxLayout()
+        self.music_name_artist = QCheckBox("Исполнитель", box)
+        self.music_name_title = QCheckBox("Название", box)
+        self.music_name_album = QCheckBox("Альбом", box)
+        self.music_name_track_number = QCheckBox("Номер трека", box)
+        for check in (
+            self.music_name_artist,
+            self.music_name_title,
+            self.music_name_album,
+            self.music_name_track_number,
+        ):
+            check.toggled.connect(self._on_music_option_changed)
+            name_row.addWidget(check)
+        name_row.addStretch(1)
+        layout.addLayout(name_row)
+
+        self.music_cover = QCheckBox("Включать обложку", box)
+        self.music_cover.toggled.connect(self._on_music_option_changed)
+        layout.addWidget(self.music_cover)
+
+        self.music_lyrics = QCheckBox("Включать текст песни", box)
+        self.music_lyrics.toggled.connect(self._on_music_option_changed)
+        layout.addWidget(self.music_lyrics)
+
+        hint = QLabel(
+            "Каждая часть имени — отдельный переключатель: что отмечено, то и "
+            "попадёт в имя файла. Части соединяются через « - ».",
+            box,
+        )
+        hint.setWordWrap(True)
+        layout.addWidget(hint)
+        return box
+
     def _build_converter(self) -> QGroupBox:
         """Раздел «Конвертер»: сколько файлов переводить одновременно."""
         box = QGroupBox("Конвертер", self)
@@ -168,10 +240,21 @@ class SettingsDialog(QDialog):
             self.theme_combo.blockSignals(False)
 
         self.destination_edit.setText(self._settings.destination)
+        self.videos_edit.setText(self._settings.videos_destination)
+        self.music_edit.setText(self._settings.music_destination)
         self.token_status.setText("задан" if self._settings.token else "не задан")
         self.cookies_status.setText(self._settings.cookies_browser or self._settings.cookies_file)
         self.gallery_dl_edit.setText(self._settings.gallery_dl_path)
         self.yt_dlp_edit.setText(self._settings.yt_dlp_path)
+        self.music_token_status.setText(
+            "задан" if self._settings.yandex_music_token else "не задан"
+        )
+        self.music_name_artist.setChecked(self._settings.music_name_artist)
+        self.music_name_title.setChecked(self._settings.music_name_title)
+        self.music_name_album.setChecked(self._settings.music_name_album)
+        self.music_name_track_number.setChecked(self._settings.music_name_track_number)
+        self.music_cover.setChecked(self._settings.music_cover)
+        self.music_lyrics.setChecked(self._settings.music_lyrics)
         self.parallel_slider.setValue(self._settings.converter_parallel)
         self.parallel_label.setText(str(self._settings.converter_parallel))
 
@@ -191,6 +274,31 @@ class SettingsDialog(QDialog):
         """Выбрать папку сохранения."""
         self._actions.choose_destination()
         self.refresh()
+
+    def _on_videos_destination(self) -> None:
+        """Выбрать папку для видео."""
+        self._actions.choose_destination("videos_destination")
+        self.refresh()
+
+    def _on_music_destination(self) -> None:
+        """Выбрать папку для музыки."""
+        self._actions.choose_destination("music_destination")
+        self.refresh()
+
+    def _on_music_token(self) -> None:
+        """Получить токен Яндекс.Музыки."""
+        self._actions.edit_yandex_music_token()
+        self.refresh()
+
+    def _on_music_option_changed(self) -> None:
+        """Владелец поменял состав имени файла или обложку: запомнить."""
+        self._settings.music_name_artist = self.music_name_artist.isChecked()
+        self._settings.music_name_title = self.music_name_title.isChecked()
+        self._settings.music_name_album = self.music_name_album.isChecked()
+        self._settings.music_name_track_number = self.music_name_track_number.isChecked()
+        self._settings.music_cover = self.music_cover.isChecked()
+        self._settings.music_lyrics = self.music_lyrics.isChecked()
+        self._actions.save()
 
     def _on_token(self) -> None:
         """Задать токен Pinterest."""

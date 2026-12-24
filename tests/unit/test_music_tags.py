@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
+from mutagen.flac import FLAC
 
 from snipnest.music_tags import detect_container, write_tags
 from snipnest.yandex_music import TrackInfo
@@ -77,13 +77,11 @@ def test_обложка_встраивается_в_mp3(tmp_path: Path) -> None:
 
 def test_теги_в_flac(tmp_path: Path) -> None:
     """FLAC — отдельный контейнер: у него свои поля."""
-    mutagen_flac = pytest.importorskip("mutagen.flac")
-
     path = tmp_path / "track.flac"
     path.write_bytes(_flac_header())
     write_tags(path, TRACK, lyrics="Слова песни")
 
-    audio = mutagen_flac.FLAC(path)
+    audio = FLAC(path)
     assert audio["title"] == ["For Whom The Bell Tolls"]
     assert audio["artist"] == ["Metallica"]
     assert audio["lyrics"] == ["Слова песни"]

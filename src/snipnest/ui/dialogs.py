@@ -1,7 +1,9 @@
-"""Диалоги: токен Pinterest, путь к бинарнику, источник cookies."""
+"""Диалоги: токен Pinterest, токен Яндекс.Музыки, путь к бинарнику, cookies."""
 
 from __future__ import annotations
 
+from PySide6.QtCore import QUrl
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -16,9 +18,11 @@ from PySide6.QtWidgets import (
 )
 
 from ..cookies import detect_browser_sources, file_source
+from ..yandex_music import OAUTH_URL, extract_access_token
 
 __all__ = [
     "TokenDialog",
+    "YandexMusicTokenDialog",
     "CookieSourceDialog",
     "choose_directory",
     "choose_executable",
@@ -63,6 +67,55 @@ class TokenDialog(QDialog):
     def token(self) -> str:
         """Введённый токен (без пробелов по краям)."""
         return self._field.text().strip()
+
+
+class YandexMusicTokenDialog(QDialog):
+    """Получение токена Яндекс.Музыки.
+
+    Приложение открывает страницу входа Яндекса в браузере. Владелец входит
+    и копирует адрес страницы, на которую его перекинуло: токен лежит в её
+    хвосте. Приложение достаёт токен и убирает его в системное хранилище.
+    """
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Токен Яндекс.Музыки")
+        self.setModal(True)
+
+        layout = QVBoxLayout(self)
+        hint = QLabel(
+            "Нажмите «Открыть страницу входа», войдите в Яндекс и разрешите доступ. "
+            "Потом скопируйте адрес страницы, на которую вы попали, и вставьте его "
+            "в поле ниже: приложение само достанет из него токен. "
+            "Токен хранится в системном хранилище (keyring), пароль от аккаунта "
+            "не нужен."
+        )
+        hint.setWordWrap(True)
+        layout.addWidget(hint)
+
+        self._open_button = QPushButton("Открыть страницу входа", self)
+        self._open_button.clicked.connect(self._open_login_page)
+        layout.addWidget(self._open_button)
+
+        self._field = QLineEdit(self)
+        self._field.setPlaceholderText("адрес страницы после входа или сам токен")
+        layout.addWidget(self._field)
+
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel,
+            parent=self,
+        )
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def token(self) -> str:
+        """Токен из вставленного: ссылка после входа или сам токен."""
+        return extract_access_token(self._field.text())
+
+    def _open_login_page(self) -> None:
+        """Открыть страницу входа Яндекса в браузере."""
+        QDesktopServices.openUrl(QUrl(OAUTH_URL))
 
 
 def choose_directory(parent: QWidget | None, current: str) -> str | None:

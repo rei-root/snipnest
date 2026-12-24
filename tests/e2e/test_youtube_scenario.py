@@ -74,6 +74,7 @@ def settings(tmp_path: Path, stub_binary: Path) -> Settings:
     config = tmp_path / "settings.json"
     result = Settings(config_path=config, secret_store=FileSecretStore(tmp_path / "secret"))
     result.destination = str(tmp_path / "downloads")
+    result.videos_destination = str(tmp_path / "downloads")
     result.yt_dlp_path = str(stub_binary)
     Path(result.destination).mkdir(parents=True, exist_ok=True)
     return result
@@ -121,7 +122,7 @@ def test_в_выбранной_папке_появился_файл(window: Main
         timeout=15000,
     )
 
-    entries = list(Path(settings.destination).iterdir())
+    entries = list(Path(settings.videos_destination).iterdir())
     assert [entry.name for entry in entries] == [VIDEO_NAME]
     assert entries[0].is_file()
     assert entries[0].stat().st_size > 0

@@ -6,7 +6,12 @@ UI не знает, с какого сайта пришла ссылка. Он �
 класс в этом модуле и одна строка в реестре, правки UI не требуют.
 
 Источник отвечает и за свой бинарник: Pinterest работает через gallery-dl,
-YouTube — через yt-dlp, у каждого свой путь в настройках.
+YouTube — через yt-dlp, у каждого свой путь в настройках. Яндекс.Музыка
+работает сама: своего бинарника у неё нет, а ffmpeg нужен только для
+перекодировки, поэтому он необязательный.
+
+У каждого источника своя папка сохранения: картинки, видео и музыка лежат
+в разных местах.
 """
 
 from __future__ import annotations
@@ -16,12 +21,14 @@ import enum
 from collections.abc import Callable
 from pathlib import Path
 
-from .binaries import find_gallery_dl, find_yt_dlp
+from .binaries import find_ffmpeg, find_gallery_dl, find_yt_dlp
 from .downloader import DownloadRunner, GalleryDlRunner, ImageConverter
-from .formats import SaveFormat
+from .formats import FormatKind, SaveFormat
 from .jobs import DownloadJob, JobEvent
 from .links import LinkInfo, LinkKind, classify_link, is_valid_link
 from .settings import Settings
+from .yandex_music import YandexMusicLinkKind, parse_yandex_music_link
+from .yandex_music_runner import MusicNameOptions, YandexMusicRunner
 from .youtube import parse_youtube_link
 from .ytdlp import YtDlpRunner
 
@@ -32,6 +39,7 @@ __all__ = [
     "DownloadSource",
     "PinterestSource",
     "YouTubeSource",
+    "YandexMusicSource",
     "SourceRegistry",
     "DEFAULT_SOURCES",
 ]
@@ -42,6 +50,7 @@ class SourceKind(enum.Enum):
 
     PINTEREST = "pinterest"
     YOUTUBE = "youtube"
+    YANDEX_MUSIC = "yandex_music"
 
 
 @dataclasses.dataclass(frozen=True)
@@ -55,6 +64,7 @@ class SourceInfo:
     pin_id: str | None = None
     board_path: str | None = None
     video_id: str | None = None
+    track_id: str | None = None
 
     @property
     def is_single_image(self) -> bool:
@@ -72,11 +82,14 @@ class SourceBinary:
     """Бинарник, которым работает источник.
 
     ``setting`` — имя настройки с путём к бинарнику: путь, который владелец
-    указал сам (пусто — искать в PATH).
+    указал сам (пусто — искать в PATH). ``required`` — обязателен ли он:
+    у Яндекс.Музыки ffmpeg нужен только для перекодировки, поэтому он
+    необязательный.
     """
 
     name: str
     setting: str
+    required: bool = True
 
 
 class DownloadSource:
@@ -115,8 +128,18 @@ class DownloadSource:
         """Рабочий путь к бинарнику источника или None, если его нет."""
         raise NotImplementedError
 
+    def destination(self, settings: Settings) -> str:
+        """Папка, куда этот источник складывает файлы.
+
+        По умолчанию — общая папка сохранения. У каждого источника своя:
+        картинки, видео и музыка лежат в разных местах.
+        """
+        return settings.destination
+
     def missing_binary_message(self, settings: Settings) -> str | None:
         """Сообщение о нехватке бинарника или None, если всё в порядке."""
+        if not self.binary.required:
+            return None
         if self.find_binary(settings) is not None:
             return None
         path = self.binary_path(settings)
@@ -246,6 +269,10 @@ class YouTubeSource(DownloadSource):
         """Видео — прямо в выбранную папку, без своих подкаталогов."""
         return [""]
 
+    def destination(self, settings: Settings) -> str:
+        """Ролики YouTube лежат в папке для видео."""
+        return settings.videos_destination
+
     def describe(self, url: str) -> SourceInfo:
         link = parse_youtube_link(url)
         video_id = link.video_id if link is not None else ""
@@ -283,6 +310,90 @@ class YouTubeSource(DownloadSource):
         return self._finish_job(job_id, url, destination, runner, on_event)
 
 
+class YandexMusicSource(DownloadSource):
+    """Яндекс.Музыка: трек, альбом, плейлист или страница артиста.
+
+    Скачивает не внешний бинарник, а собственный клиент мобильного API
+    Яндекса: готового бинарника, который это умеет, нет. ffmpeg нужен
+    только для перекодировки, поэтому он необязательный.
+    """
+
+    kind = SourceKind.YANDEX_MUSIC
+    title = "Яндекс.Музыка"
+    binary = SourceBinary("ffmpeg", "", required=False)
+
+    def matches(self, url: str) -> bool:
+        return parse_yandex_music_link(url) is not None
+
+    def find_binary(self, settings: Settings) -> str | None:
+        return find_ffmpeg()
+
+    def destination(self, settings: Settings) -> str:
+        """Треки лежат в папке для музыки."""
+        return settings.music_destination
+
+    def directory_formats(self, file_count: int) -> list[str]:
+        """Своих подкаталогов источник не заводит.
+
+        Подпапку с названием альбома или плейлиста заводит сам исполнитель:
+        он знает название, а список шаблонов gallery-dl тут ни при чём.
+        """
+        return [""]
+
+    def describe(self, url: str) -> SourceInfo:
+        link = parse_yandex_music_link(url)
+        kind = LinkKind.UNKNOWN
+        track_id = ""
+        if link is not None:
+            kind = _MUSIC_LINK_KINDS[link.kind]
+            track_id = link.track_id
+        return SourceInfo(
+            kind=self.kind,
+            title=self.title,
+            link_kind=kind,
+            url=url,
+            track_id=track_id,
+        )
+
+    def build_job(
+        self,
+        job_id: str,
+        url: str,
+        destination: str,
+        settings: Settings,
+        on_event: Callable[[JobEvent], None] | None = None,
+        save_format: SaveFormat | None = None,
+        converter: ImageConverter | None = None,
+    ) -> DownloadJob:
+        target = None
+        if save_format is not None and save_format.kind is FormatKind.AUDIO:
+            target = save_format.audio
+        runner = YandexMusicRunner(
+            token=settings.yandex_music_token or "",
+            destination=Path(destination),
+            target_format=target,
+            name_options=MusicNameOptions(
+                artist=settings.music_name_artist,
+                title=settings.music_name_title,
+                album=settings.music_name_album,
+                track_number=settings.music_name_track_number,
+            ),
+            with_cover=settings.music_cover,
+            with_lyrics=settings.music_lyrics,
+            ffmpeg_path=find_ffmpeg(),
+        )
+        return self._finish_job(job_id, url, destination, runner, on_event)
+
+
+#: Виды ссылок Яндекс.Музыки в терминах приложения.
+_MUSIC_LINK_KINDS: dict[YandexMusicLinkKind, LinkKind] = {
+    YandexMusicLinkKind.TRACK: LinkKind.TRACK,
+    YandexMusicLinkKind.ALBUM: LinkKind.ALBUM,
+    YandexMusicLinkKind.PLAYLIST: LinkKind.PLAYLIST,
+    YandexMusicLinkKind.ARTIST: LinkKind.ARTIST,
+}
+
+
 class SourceRegistry:
     """Список источников: первый подходящий побеждает."""
 
@@ -313,4 +424,8 @@ class SourceRegistry:
         return source.describe(url)
 
 
-DEFAULT_SOURCES: list[DownloadSource] = [PinterestSource(), YouTubeSource()]
+DEFAULT_SOURCES: list[DownloadSource] = [
+    PinterestSource(),
+    YouTubeSource(),
+    YandexMusicSource(),
+]

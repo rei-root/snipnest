@@ -1,8 +1,8 @@
 """Выбор формата сохранения в окне.
 
-Виджет показывает форматы для того, что в поле ссылки: картинку или видео.
-Выбор помнится отдельно для каждого вида ссылки — переключение «фото — видео»
-не сбрасывает его.
+Виджет показывает форматы для того, что в поле ссылки: картинку, видео или
+музыку. Выбор помнится отдельно для каждого вида ссылки — переключение
+«фото — видео — музыка» не сбрасывает его.
 """
 
 from __future__ import annotations
@@ -16,18 +16,28 @@ from ..formats import (
     DEFAULT_AUDIO_FORMAT,
     DEFAULT_IMAGE,
     DEFAULT_IMAGE_FORMAT,
+    DEFAULT_MUSIC_FORMAT,
     DEFAULT_VIDEO,
     DEFAULT_VIDEO_FORMAT,
     IMAGE_FORMATS,
+    MUSIC_FORMATS,
+    NATIVE_AUDIO,
     VIDEO_FORMATS,
+    AudioFormat,
     FormatKind,
+    ImageFormat,
     SaveFormat,
+    VideoFormat,
     audio_format_by_id,
     image_format_by_id,
+    music_format_by_id,
     video_format_by_id,
 )
 
 __all__ = ["FormatSelector"]
+
+#: Список форматов для вида ссылки: у каждого вида свой.
+FormatList = tuple[ImageFormat, ...] | tuple[VideoFormat, ...] | tuple[AudioFormat, ...]
 
 #: Варианты видео, для которых владелец выбирает формат звука: «только звук»
 #: и «видео и звук отдельными файлами».
@@ -52,6 +62,7 @@ class FormatSelector(QWidget):
         self._image_id = DEFAULT_IMAGE_FORMAT
         self._video_id = DEFAULT_VIDEO_FORMAT
         self._audio_id = DEFAULT_AUDIO_FORMAT
+        self._music_id = DEFAULT_MUSIC_FORMAT
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -99,6 +110,11 @@ class FormatSelector(QWidget):
         """Выбранный формат звука."""
         return self._audio_id
 
+    @property
+    def music_id(self) -> str:
+        """Выбранный формат музыкального файла."""
+        return self._music_id
+
     # -- действия -----------------------------------------------------------
 
     def set_reason(self, reason: str) -> None:
@@ -124,7 +140,7 @@ class FormatSelector(QWidget):
         self._kind = kind
         self._fill_formats()
 
-    def set_choices(self, image_id: str, video_id: str, audio_id: str) -> None:
+    def set_choices(self, image_id: str, video_id: str, audio_id: str, music_id: str = "") -> None:
         """Восстановить последний выбор владельца."""
         if image_format_by_id(image_id) is not None:
             self._image_id = image_id
@@ -132,6 +148,8 @@ class FormatSelector(QWidget):
             self._video_id = video_id
         if audio_format_by_id(audio_id) is not None:
             self._audio_id = audio_id
+        if music_id and music_format_by_id(music_id) is not None:
+            self._music_id = music_id
         index = self._audio_combo.findData(self._audio_id)
         if index >= 0:
             self._audio_combo.blockSignals(True)
@@ -177,6 +195,9 @@ class FormatSelector(QWidget):
         if self._kind is FormatKind.IMAGE:
             image = image_format_by_id(format_id) or DEFAULT_IMAGE
             return SaveFormat(kind=FormatKind.IMAGE, image=image)
+        if self._kind is FormatKind.AUDIO:
+            music = music_format_by_id(format_id) or NATIVE_AUDIO
+            return SaveFormat(kind=FormatKind.AUDIO, audio=music)
         video = video_format_by_id(format_id) or DEFAULT_VIDEO
         audio = audio_format_by_id(audio_id) or DEFAULT_AUDIO
         return SaveFormat(kind=FormatKind.VIDEO, video=video, audio=audio)
@@ -185,19 +206,25 @@ class FormatSelector(QWidget):
 
     def _current_id(self) -> str:
         """Выбранный идентификатор для текущего вида ссылки."""
-        return self._image_id if self._kind is FormatKind.IMAGE else self._video_id
+        if self._kind is FormatKind.IMAGE:
+            return self._image_id
+        if self._kind is FormatKind.AUDIO:
+            return self._music_id
+        return self._video_id
 
     def _save_current(self) -> None:
         """Запомнить выбор текущего вида ссылки."""
         current = str(self._format_combo.currentData())
         if self._kind is FormatKind.IMAGE:
             self._image_id = current
+        elif self._kind is FormatKind.AUDIO:
+            self._music_id = current
         else:
             self._video_id = current
 
     def _fill_formats(self) -> None:
         """Наполнить список форматов под текущий вид ссылки."""
-        formats = IMAGE_FORMATS if self._kind is FormatKind.IMAGE else VIDEO_FORMATS
+        formats = self._formats_for(self._kind)
         self._format_combo.blockSignals(True)
         self._format_combo.clear()
         for fmt in formats:
@@ -207,6 +234,15 @@ class FormatSelector(QWidget):
         self._format_combo.blockSignals(False)
         self._update_audio_enabled()
 
+    @staticmethod
+    def _formats_for(kind: FormatKind) -> FormatList:
+        """Список форматов для вида ссылки."""
+        if kind is FormatKind.IMAGE:
+            return IMAGE_FORMATS
+        if kind is FormatKind.AUDIO:
+            return MUSIC_FORMATS
+        return VIDEO_FORMATS
+
     def _update_audio_enabled(self) -> None:
         """Формат звука нужен вариантам «только звук» и «видео и звук отдельно»."""
         needs_audio = self.audio_enabled()
@@ -215,6 +251,10 @@ class FormatSelector(QWidget):
         reason = "" if needs_audio else NO_AUDIO_REASON
         self._audio_combo.setToolTip(reason)
         self._audio_label.setToolTip(reason)
+        # Для музыки список форматов и есть список звука: второй рядок не нужен.
+        is_music = self._kind is FormatKind.AUDIO
+        self._audio_combo.setVisible(not is_music)
+        self._audio_label.setVisible(not is_music)
 
     def _on_format_changed(self, index: int) -> None:
         """Владелец выбрал другой формат."""

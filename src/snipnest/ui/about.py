@@ -42,7 +42,8 @@ class AboutDialog(QDialog):
         layout.addWidget(self.version_label)
 
         self.description_label = QLabel(
-            "Загрузчик картинок и видео: скачивание из Pinterest и видео с YouTube.",
+            "Загрузчик картинок, видео и музыки: скачивание из Pinterest, видео "
+            "с YouTube и музыки с Яндекс.Музыки.",
             self,
         )
         self.description_label.setAlignment(Qt.AlignmentFlag.AlignCenter)

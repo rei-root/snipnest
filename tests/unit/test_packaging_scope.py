@@ -21,16 +21,19 @@ SRC_DIR = REPO_ROOT / "src" / "snipnest"
 PACKAGING_DIR = REPO_ROOT / "packaging"
 
 #: Сетевые клиенты, которых в приложении быть не должно: загрузку делает
-#: внешняя программа (curl, pip), само приложение никуда не ходит.
+#: внешняя программа (curl, pip) либо свой клиент Яндекс.Музыки.
 FORBIDDEN_IMPORTS = (
     "requests",
     "httpx",
     "aiohttp",
-    "urllib.request",
-    "http.client",
-    "socket",
     "asyncio",
 )
+
+#: Модули, которым положено ходить в сеть: клиент Яндекс.Музыки.
+NETWORK_MODULES = ("yandex_music.py", "yandex_music_client.py")
+
+#: Импорты сети: допустимы только в модулях выше.
+NETWORK_IMPORTS = ("urllib.request", "http.client", "socket")
 
 
 def test_версия_приложения_соответствует_выпуску() -> None:
@@ -44,10 +47,20 @@ def test_есть_сборщики_всех_трёх_артефактов() -> N
 
 
 def test_приложение_не_ходит_в_сеть_само() -> None:
-    """R2: загрузку делает внешняя программа, в приложении сетевых клиентов нет."""
+    """R2: сетевых клиентов в приложении нет — загрузку делает внешняя программа."""
     for path in sorted(SRC_DIR.rglob("*.py")):
         text = path.read_text(encoding="utf-8")
         for name in FORBIDDEN_IMPORTS:
+            assert f"import {name}" not in text, f"{path.name} импортирует {name}"
+
+
+def test_в_сеть_ходит_только_клиент_яндекс_музыки() -> None:
+    """R2: свой сетевой клиент есть только у Яндекс.Музыки."""
+    for path in sorted(SRC_DIR.rglob("*.py")):
+        text = path.read_text(encoding="utf-8")
+        if path.name in NETWORK_MODULES:
+            continue
+        for name in NETWORK_IMPORTS:
             assert f"import {name}" not in text, f"{path.name} импортирует {name}"
 
 

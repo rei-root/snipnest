@@ -1,4 +1,4 @@
-"""Действия над настройками: папка сохранения, токен, пути к бинарникам.
+"""Действия над настройками: папки сохранения, токены, пути к бинарникам.
 
 Отдельный модуль, чтобы окно не занималось деталями диалогов.
 """
@@ -10,7 +10,13 @@ from collections.abc import Callable
 from PySide6.QtWidgets import QWidget
 
 from ..settings import Settings
-from .dialogs import CookieSourceDialog, TokenDialog, choose_directory, choose_executable
+from .dialogs import (
+    CookieSourceDialog,
+    TokenDialog,
+    YandexMusicTokenDialog,
+    choose_directory,
+    choose_executable,
+)
 
 __all__ = ["SettingsActions"]
 
@@ -35,12 +41,17 @@ class SettingsActions:
         """Настройки приложения."""
         return self._settings
 
-    def choose_destination(self) -> None:
-        """Выбрать папку сохранения и запомнить её."""
-        selected = choose_directory(self._parent, self._settings.destination)
+    def choose_destination(self, setting: str = "destination") -> None:
+        """Выбрать папку сохранения источника и запомнить её.
+
+        ``setting`` — имя настройки с папкой: у картинок, видео и музыки
+        папки свои.
+        """
+        current = str(getattr(self._settings, setting, ""))
+        selected = choose_directory(self._parent, current)
         if selected is None:
             return
-        self._settings.destination = selected
+        setattr(self._settings, setting, selected)
         self._on_destination_changed(selected)
         self.save()
         self._on_status(f"Папка сохранения: {selected}")
@@ -56,6 +67,18 @@ class SettingsActions:
             return
         self._settings.set_token(token)
         self._on_status("Токен Pinterest сохранён в системном хранилище")
+
+    def edit_yandex_music_token(self) -> None:
+        """Получить токен Яндекс.Музыки и сохранить его."""
+        dialog = YandexMusicTokenDialog(self._parent)
+        if dialog.exec() != YandexMusicTokenDialog.DialogCode.Accepted:
+            return
+        token = dialog.token()
+        if not token:
+            self._on_status("Токен Яндекс.Музыки не задан")
+            return
+        self._settings.set_yandex_music_token(token)
+        self._on_status("Токен Яндекс.Музыки сохранён в системном хранилище")
 
     def choose_gallery_dl(self) -> None:
         """Указать путь к бинарнику gallery-dl вручную."""

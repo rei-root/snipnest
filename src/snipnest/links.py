@@ -1,4 +1,5 @@
-"""Определение типа ссылки: картинка или альбом Pinterest, видео YouTube.
+"""Определение типа ссылки: картинка или альбом Pinterest, видео YouTube,
+трек, альбом, плейлист или артист Яндекс.Музыки.
 
 Модуль чистый: ни одной сетевой проверки, только разбор URL.
 """
@@ -18,6 +19,10 @@ class LinkKind(enum.Enum):
     PIN = "pin"
     BOARD = "board"
     VIDEO = "video"
+    TRACK = "track"
+    ALBUM = "album"
+    PLAYLIST = "playlist"
+    ARTIST = "artist"
     UNKNOWN = "unknown"
 
 

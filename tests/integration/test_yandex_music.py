@@ -85,7 +85,9 @@ class FakeTransport:
         return FakeStream(self.stream_data)
 
 
-def _client(responses: dict[str, Any], stream: bytes = b"") -> tuple[YandexMusicClient, FakeTransport]:
+def _client(
+    responses: dict[str, Any], stream: bytes = b""
+) -> tuple[YandexMusicClient, FakeTransport]:
     transport = FakeTransport(responses, stream)
     return YandexMusicClient("token", transport=transport), transport
 

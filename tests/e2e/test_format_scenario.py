@@ -95,6 +95,7 @@ def settings(tmp_path: Path) -> Settings:
     config = tmp_path / "settings.json"
     result = Settings(config_path=config, secret_store=FileSecretStore(tmp_path / "secret"))
     result.destination = str(tmp_path / "downloads")
+    result.videos_destination = str(tmp_path / "downloads")
     result.gallery_dl_path = str(_executable(tmp_path / "gallery-dl-stub", STUB_GALLERY_DL))
     result.yt_dlp_path = str(_executable(tmp_path / "yt-dlp-stub", STUB_YT_DLP))
     Path(result.destination).mkdir(parents=True, exist_ok=True)

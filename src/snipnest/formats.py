@@ -17,25 +17,30 @@ __all__ = [
     "DEFAULT_AUDIO_FORMAT",
     "DEFAULT_IMAGE",
     "DEFAULT_IMAGE_FORMAT",
+    "DEFAULT_MUSIC_FORMAT",
     "DEFAULT_VIDEO",
     "DEFAULT_VIDEO_FORMAT",
     "FormatKind",
     "IMAGE_FORMATS",
     "ImageFormat",
+    "MUSIC_FORMATS",
+    "NATIVE_AUDIO",
     "SaveFormat",
     "VIDEO_FORMATS",
     "VideoFormat",
     "audio_format_by_id",
     "image_format_by_id",
+    "music_format_by_id",
     "video_format_by_id",
 ]
 
 
 class FormatKind(enum.Enum):
-    """Что выбирает владелец: формат картинки или формат видео."""
+    """Что выбирает владелец: формат картинки, видео или звука."""
 
     IMAGE = "image"
     VIDEO = "video"
+    AUDIO = "audio"
 
 
 @dataclasses.dataclass(frozen=True)
@@ -134,9 +139,16 @@ AUDIO_FORMATS: tuple[AudioFormat, ...] = (
     AudioFormat("wav", "WAV (.wav)", "wav"),
 )
 
+#: Формат музыки «как отдал сервис»: файл сохраняется без перекодировки.
+NATIVE_AUDIO = AudioFormat("native", "Как отдал Яндекс (без перекодировки)", "")
+
+#: Форматы музыкального файла: сначала «как отдал», потом перекодировка.
+MUSIC_FORMATS: tuple[AudioFormat, ...] = (NATIVE_AUDIO, *AUDIO_FORMATS)
+
 DEFAULT_IMAGE_FORMAT = DEFAULT_IMAGE.id
 DEFAULT_VIDEO_FORMAT = DEFAULT_VIDEO.id
 DEFAULT_AUDIO_FORMAT = DEFAULT_AUDIO.id
+DEFAULT_MUSIC_FORMAT = NATIVE_AUDIO.id
 
 #: Расширения, которые перекодируются в выбранный формат. GIF сюда не входит:
 #: от анимированной картинки остался бы один кадр.
@@ -162,6 +174,14 @@ def video_format_by_id(format_id: str) -> VideoFormat | None:
 def audio_format_by_id(format_id: str) -> AudioFormat | None:
     """Формат звука по идентификатору или None, если такого нет."""
     for fmt in AUDIO_FORMATS:
+        if fmt.id == format_id:
+            return fmt
+    return None
+
+
+def music_format_by_id(format_id: str) -> AudioFormat | None:
+    """Формат музыкального файла по идентификатору или None."""
+    for fmt in MUSIC_FORMATS:
         if fmt.id == format_id:
             return fmt
     return None

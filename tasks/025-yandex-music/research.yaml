@@ -278,3 +278,87 @@ entries:
     rationale: Обложка идёт внутрь файла тегом — владелец просил именно это («обложку
       вкючать или нет»).
   recorded_at: '2026-12-24T18:11:52+00:00'
+- id: SRC-C1
+  phase: код
+  kind: api
+  title: 'Яндекс.Музыка — мобильный API: запросы, которые делает клиент приложения'
+  findings: 'Запросы, которые делает клиент приложения, и что он из них берёт: 1)
+    Заголовки уходят всегда: Accept: application/json, User-Agent: snipnest, X-Yandex-Music-Client:
+    YandexMusicAndroid/24023621; у Authorization: OAuth <токен> — когда обращаются
+    к API с данными аккаунта (без него download-info отдаёт 403). 2) POST /tracks
+    с телом track-ids=<id> — сведения о треке: id, title, version, artists, albums
+    (с trackPosition и coverUri), durationMs. Из них собирается карточка трека. 3)
+    GET /albums/<id>/with-tracks — альбом: title и volumes (тома), в томах — треки.
+    4) GET /users/<owner>/playlists/<id> — старый плейлист; GET /playlist/<uuid> —
+    новый; у обоих title и tracks, где трек лежит под ключом track. 5) GET /artists/<id>/tracks?page=N
+    — треки артиста: по 20 за страницу, pager.total — сколько всего; страницы берутся
+    подряд, пока не набрано нужное число. 6) GET /tracks/<id>/download-info — варианты
+    файла: codec, bitrateInKbps, preview и downloadInfoUrl. Варианты с preview=true
+    — 30-секундные отрывки, они не годятся; если остались только они, клиент говорит,
+    что нужна подписка Плюс. 7) GET <downloadInfoUrl>?format=json — host, path, ts,
+    s; из них подпись md5 и ссылка https://<host>/get-mp3/<md5>/<ts><path> на открытый
+    mp3. 8) GET /get-file-info?ts=…&trackId=…&quality=lossless&codecs=…&transports=encraw&sign=…
+    — lossless: downloadInfo с codec, bitrate, key (hex) и urls. Ключ и подпись обязательны:
+    без подписи ответ не приходит. Кодек бывает flac (нативный) или flac-mp4 (FLAC
+    внутри MP4 — его приходится пересобирать в нативный flac). 9) GET /tracks/<id>/supplement
+    — текст песни: lyrics.fullLyrics. 10) Поток с ключом приходит зашифрованным AES-CTR
+    (нулевой nonce): без расшифровки файл нечитаем, поэтому ключ из downloadInfo идёт
+    в расшифровщик.'
+  url: https://api.music.yandex.net
+  version: живой API на 2026-12-24; клиент приложения — src/snipnest/yandex_music_client.py
+  currency_evidence: 'Каждый запрос, который делает клиент, выполнен вживую из сессии
+    с токеном владельца: POST /tracks — 200; GET /albums/<id>/with-tracks — 200; GET
+    /users/<owner>/playlists/<id> — 200; GET /playlist/<uuid> — 200; GET /artists/<id>/tracks?page=N
+    — 200 (страницы по 20, pager.total); GET /artists/<id> — 200; GET /tracks/<id>/download-info
+    — 200; GET /get-file-info с подписью — 200; GET /tracks/<id>/supplement — 200;
+    GET /get-mp3/...?format=json — 200. Живой прогон приложения: трек — mp3 12 503
+    799 байт, трек — mp3 6 509 659 байт, плейлист из 13 треков — 13 нативных flac
+    (сигнатура fLaC), папка с тестами удалена.'
+  topics:
+  - POST /tracks — сведения о треке по его номеру
+  - GET /albums/<id>/with-tracks — альбом с треками по томам
+  - GET /users/<owner>/playlists/<id> и GET /playlist/<uuid> — плейлисты
+  - GET /artists/<id>/tracks?page=N — треки артиста постранично
+  - GET /tracks/<id>/download-info — открытый mp3 и ссылка на файл
+  - GET /get-file-info — lossless-поток с ключом расшифровки
+  - GET /tracks/<id>/supplement — текст песни
+  - 'заголовки: Authorization: OAuth, X-Yandex-Music-Client, Accept'
+  deprecated_apis: []
+  applies_to:
+  - package: yandex music api
+    version: 2026-05
+  recorded_at: '2026-12-24T19:02:34+00:00'
+- id: SRC-C2
+  phase: код
+  kind: api
+  title: mutagen и pycryptodome — теги с обложкой и расшифровка потока
+  findings: 'Что из библиотек нужно и как это используется: 1) mutagen пишет теги
+    по контейнеру файла: ID3 (mp3), VorbisComment (flac), MP4-атомы (m4a). Контейнер
+    определяется по волшебным байтам (fLaC, ftyp, ID3, 0xFF 0xEx), а не по расширению:
+    Яндекс зовёт FLAC-в-MP4 «flac», но это MP4. 2) Обложка: APIC в mp3, Picture в
+    flac, covr в m4a; текст песни: USLT в mp3, lyrics в flac. 3) ID3 пишется в версии
+    2.3 с кодировкой UTF-16 (encoding=1): такой тег читает и Windows. 4) pycryptodome:
+    AES.new(key=..., nonce=bytes(12), mode=AES.MODE_CTR) — счётчик CTR живёт между
+    вызовами decrypt, поэтому поток расшифровывается по кускам, без «всего в памяти».
+    5) Модуль mutagen помечен py.typed, но его функции не аннотированы: ради strict-режима
+    mypy импорт mutagen пропускается целиком (follow_imports = skip) — работа с тегами
+    идёт через Any.'
+  url: https://pypi.org/project/mutagen/
+  version: mutagen 1.47.0 и pycryptodome 3.23.0 (в зависимостях проекта), установлены
+    в этой сессии
+  currency_evidence: 'Обе библиотеки установлены вместе с проектом (uv sync) и проверены
+    вживую: теги записаны в mp3 (ID3 с TIT2, TPE1, TALB, TRCK, USLT и APIC) и в flac
+    (VorbisComment с картинкой Picture); поток, зашифрованный AES-CTR, расшифрован
+    на лету — на диск лёг исходный байт-в-байт.'
+  topics:
+  - 'mutagen: ID3 для mp3, VorbisComment для flac, MP4-атомы для m4a'
+  - 'mutagen: обложка (APIC, Picture, covr) и текст песни (USLT, lyrics)'
+  - 'mutagen: контейнер определяется по волшебным байтам, а не по расширению'
+  - 'pycryptodome: AES-CTR с нулевым nonce для потока Яндекс.Музыки'
+  deprecated_apis: []
+  applies_to:
+  - package: mutagen
+    version: 1.47.0
+  - package: pycryptodome
+    version: 3.23.0
+  recorded_at: '2026-12-24T19:02:34+00:00'

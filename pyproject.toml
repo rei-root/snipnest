@@ -8,6 +8,10 @@ license = { file = "LICENSE" }
 dependencies = [
     "PySide6>=6.6",
     "keyring>=24.0",
+    # Теги, обложка и текст песни в музыкальном файле.
+    "mutagen>=1.47",
+    # Расшифровка потока Яндекс.Музыки (AES-CTR).
+    "pycryptodome>=3.20",
 ]
 
 [project.scripts]
@@ -73,4 +77,12 @@ no_implicit_reexport = true
 
 [[tool.mypy.overrides]]
 module = ["keyring.*"]
+ignore_missing_imports = true
+
+# mutagen отдаёт типы частично: модуль помечен py.typed, но его функции
+# не аннотированы. Пропускаем импорт целиком — работа с тегами идёт через
+# Any, и strict-режим на этом не спотыкается.
+[[tool.mypy.overrides]]
+module = ["mutagen.*"]
+follow_imports = "skip"
 ignore_missing_imports = true

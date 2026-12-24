@@ -31,7 +31,7 @@ from ..components.state import ComponentState
 from ..formats import FormatKind, SaveFormat
 from ..jobs import DownloadJob, JobEvent, JobEventKind, JobState
 from ..settings import Settings, parse_splitter_sizes
-from ..sources import SourceKind, SourceRegistry
+from ..sources import DownloadSource, SourceKind, SourceRegistry
 from .about import AboutDialog
 from .bridge import JobEventBridge
 from .components_dialog import ComponentsDialog
@@ -60,6 +60,28 @@ from .theme import Theme, apply_theme
 __all__ = ["MainWindow"]
 
 
+def _format_kind_for(source: DownloadSource | None) -> FormatKind:
+    """Какой список форматов показать для источника.
+
+    Картинка — свои форматы, видео — свои, музыка — форматы звука.
+    """
+    if source is None:
+        return FormatKind.IMAGE
+    if source.kind is SourceKind.YOUTUBE:
+        return FormatKind.VIDEO
+    if source.kind is SourceKind.YANDEX_MUSIC:
+        return FormatKind.AUDIO
+    return FormatKind.IMAGE
+
+
+#: Настройка с папкой для каждого источника.
+_DESTINATION_SETTINGS: dict[SourceKind, str] = {
+    SourceKind.PINTEREST: "destination",
+    SourceKind.YOUTUBE: "videos_destination",
+    SourceKind.YANDEX_MUSIC: "music_destination",
+}
+
+
 class MainWindow(DropTargetMixin, QMainWindow):
     """Окно приложения: меню, ссылка, загрузки, прогресс, статус, лог."""
 
@@ -78,6 +100,7 @@ class MainWindow(DropTargetMixin, QMainWindow):
         self._registry = registry if registry is not None else SourceRegistry()
         self._bridge = JobEventBridge(self)
         self._counter = 0
+        self._source_kind = SourceKind.PINTEREST
         self._controller = JobController(self._bridge, self)
         self._actions = SettingsActions(
             self,
@@ -98,6 +121,7 @@ class MainWindow(DropTargetMixin, QMainWindow):
             image_id=self._settings.image_format,
             video_id=self._settings.video_format,
             audio_id=self._settings.audio_format,
+            music_id=self._settings.music_format,
         )
         self._update_format_choices("")
         self._menu.set_theme(Theme.parse(self._settings.theme))
@@ -151,7 +175,7 @@ class MainWindow(DropTargetMixin, QMainWindow):
         """Строка меню: настройки, тема, лог и справка."""
         self._menu = AppMenuBar(
             self,
-            on_destination=self._actions.choose_destination,
+            on_destination=self._on_choose_destination,
             on_settings=self.show_settings,
             on_token=self._actions.edit_token,
             on_cookies=self._actions.choose_youtube_cookies,
@@ -185,9 +209,9 @@ class MainWindow(DropTargetMixin, QMainWindow):
         self._controls.download_button.clicked.connect(self._on_download_clicked)
         self._controls.link_edit.returnPressed.connect(self._on_link_returned)
         self._controls.link_edit.links_pasted.connect(self._on_links_pasted)
-        self._controls.choose_destination_button.clicked.connect(self._actions.choose_destination)
+        self._controls.choose_destination_button.clicked.connect(self._on_choose_destination)
         self._controls.choose_destination_warning_button.clicked.connect(
-            self._actions.choose_destination
+            self._on_choose_destination
         )
         self._controls.open_destination_button.clicked.connect(self._open_destination_folder)
         self._log.toggle_button.toggled.connect(self._on_log_button_toggled)
@@ -206,7 +230,7 @@ class MainWindow(DropTargetMixin, QMainWindow):
         for sequence, handler in (
             (QKeySequence("Ctrl+Return"), self._on_download_clicked),
             (QKeySequence("Ctrl+L"), self._focus_link_field),
-            (QKeySequence("Ctrl+O"), self._actions.choose_destination),
+            (QKeySequence("Ctrl+O"), self._on_choose_destination),
             (QKeySequence("Ctrl+R"), self._retry_selected),
             (QKeySequence("Esc"), self._on_escape),
         ):
@@ -359,11 +383,13 @@ class MainWindow(DropTargetMixin, QMainWindow):
         """Поставить одну ссылку в очередь. False, если ссылка не годится."""
         source = self._registry.find(url)
         if source is None:
-            self._set_status("Ссылка не распознана: поддерживаются Pinterest и YouTube")
+            self._set_status(
+                "Ссылка не распознана: поддерживаются Pinterest, YouTube и Яндекс.Музыка"
+            )
             self._show_error(
                 "Непонятная ссылка",
                 f"Приложение не умеет работать со ссылкой:\n{url}\n"
-                "Поддерживаются ссылки Pinterest и YouTube.",
+                "Поддерживаются ссылки Pinterest, YouTube и Яндекс.Музыка.",
             )
             return False
 
@@ -394,7 +420,7 @@ class MainWindow(DropTargetMixin, QMainWindow):
         return source.build_job(
             job_id,
             url,
-            self._settings.destination,
+            source.destination(self._settings),
             self._settings,
             self._controller.post_event,
             save_format=save_format,
@@ -425,10 +451,11 @@ class MainWindow(DropTargetMixin, QMainWindow):
         """
         url = text.strip()
         source = self._registry.find(url) if url else None
-        is_video = source is not None and source.kind is SourceKind.YOUTUBE
-        self._controls.format_selector.set_kind(FormatKind.VIDEO if is_video else FormatKind.IMAGE)
+        self._source_kind = source.kind if source is not None else SourceKind.PINTEREST
+        self._controls.format_selector.set_kind(_format_kind_for(source))
         self._controls.format_selector.setEnabled(source is not None)
         self._controls.format_selector.set_reason(self._format_reason(url, source is not None))
+        self._show_destination()
 
     def _format_reason(self, url: str, recognized: bool) -> str:
         """Почему список форматов недоступен."""
@@ -436,7 +463,7 @@ class MainWindow(DropTargetMixin, QMainWindow):
             return ""
         if not url:
             return "Сначала вставьте ссылку"
-        return "Ссылка не распознана: поддерживаются Pinterest и YouTube"
+        return "Ссылка не распознана: поддерживаются Pinterest, YouTube и Яндекс.Музыка"
 
     def _on_format_changed(self) -> None:
         """Владелец сменил формат: запомним выбор."""
@@ -444,6 +471,7 @@ class MainWindow(DropTargetMixin, QMainWindow):
         self._settings.image_format = selector.image_id
         self._settings.video_format = selector.video_id
         self._settings.audio_format = selector.audio_id
+        self._settings.music_format = selector.music_id
         self._settings.save()
 
     def _drain_events(self) -> None:
@@ -573,9 +601,20 @@ class MainWindow(DropTargetMixin, QMainWindow):
         self._controls.destination_edit.setText(destination)
         self._check_destination()
 
+    def _on_choose_destination(self) -> None:
+        """Выбрать папку для того источника, который в поле ссылки."""
+        self._actions.choose_destination(_DESTINATION_SETTINGS[self._source_kind])
+
+    def _show_destination(self) -> None:
+        """Показать папку того источника, который в поле ссылки."""
+        setting = _DESTINATION_SETTINGS[self._source_kind]
+        destination = str(getattr(self._settings, setting, ""))
+        self._controls.destination_edit.setText(destination)
+        self._check_destination()
+
     def _check_destination(self) -> None:
         """Проверить папку сохранения: есть ли она."""
-        destination = self._settings.destination
+        destination = self._controls.destination_text
         if destination and not Path(destination).is_dir():
             self._controls.set_destination_warning(f"Папка сохранения не найдена: {destination}")
             return
@@ -583,7 +622,7 @@ class MainWindow(DropTargetMixin, QMainWindow):
 
     def _open_destination_folder(self) -> None:
         """Открыть папку сохранения."""
-        self._open_folder(self._settings.destination)
+        self._open_folder(self._controls.destination_text)
 
     def _update_components_status(self) -> None:
         """Показать в главном окне, каких компонентов не хватает."""

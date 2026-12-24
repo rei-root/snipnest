@@ -69,7 +69,8 @@ class TopControls(QWidget):
 
         self.link_edit = LinkEdit(box)
         self.link_edit.setPlaceholderText(
-            "Ссылка на Pinterest или видео YouTube (можно перетащить из браузера)"
+            "Ссылка на Pinterest, видео YouTube или музыку Яндекс.Музыки "
+            "(можно перетащить из браузера)"
         )
         self.link_edit.setClearButtonEnabled(True)
         layout.addWidget(self.link_edit)

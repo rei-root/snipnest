@@ -1,1 +1,400 @@
-tests: []
+tests:
+- id: T-music-api-test_альбом_даёт_собрание_с_названием_и_треками
+  layer: integration
+  covers:
+  - R3
+  - AC1
+  file: tests/integration/test_yandex_music.py
+  fn: test_альбом_даёт_собрание_с_названием_и_треками
+- id: T-music-api-test_плейлист_по_uuid_даёт_свои_треки
+  layer: integration
+  covers:
+  - R3
+  - AC1
+  file: tests/integration/test_yandex_music.py
+  fn: test_плейлист_по_uuid_даёт_свои_треки
+- id: T-music-api-test_старый_плейлист_берётся_у_владельца
+  layer: integration
+  covers:
+  - R3
+  - AC1
+  file: tests/integration/test_yandex_music.py
+  fn: test_старый_плейлист_берётся_у_владельца
+- id: T-music-api-test_треки_артиста_собираются_постранично
+  layer: integration
+  covers:
+  - R3
+  - AC1
+  file: tests/integration/test_yandex_music.py
+  fn: test_треки_артиста_собираются_постранично
+- id: T-music-file-test_mp3_берётся_из_download_info_с_подписью
+  layer: integration
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/integration/test_yandex_music.py
+  fn: test_mp3_берётся_из_download_info_с_подписью
+- id: T-music-file-test_lossless_берётся_когда_яндекс_его_отдал
+  layer: integration
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/integration/test_yandex_music.py
+  fn: test_lossless_берётся_когда_яндекс_его_отдал
+- id: T-music-file-test_отрывок_без_полного_трека_объясняется
+  layer: integration
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/integration/test_yandex_music.py
+  fn: test_отрывок_без_полного_трека_объясняется
+- id: T-music-file-test_отказ_яндекса_превращается_в_ошибку
+  layer: integration
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/integration/test_yandex_music.py
+  fn: test_отказ_яндекса_превращается_в_ошибку
+- id: T-music-file-test_зашифрованный_поток_расшифровывается
+  layer: integration
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/integration/test_yandex_music.py
+  fn: test_зашифрованный_поток_расшифровывается
+- id: T-music-file-test_текст_песни_берётся_из_дополнения
+  layer: integration
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/integration/test_yandex_music.py
+  fn: test_текст_песни_берётся_из_дополнения
+- id: T-music-file-test_обложка_берётся_по_адресу
+  layer: integration
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/integration/test_yandex_music.py
+  fn: test_обложка_берётся_по_адресу
+- id: T-music-scenario-test_трек_ложится_прямо_в_папку_музыки
+  layer: e2e
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/e2e/test_yandex_music_scenario.py
+  fn: test_трек_ложится_прямо_в_папку_музыки
+- id: T-music-scenario-test_альбом_ложится_в_подпапку_с_названием
+  layer: e2e
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/e2e/test_yandex_music_scenario.py
+  fn: test_альбом_ложится_в_подпапку_с_названием
+- id: T-music-scenario-test_имя_файла_собирается_из_отмеченных_частей
+  layer: e2e
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/e2e/test_yandex_music_scenario.py
+  fn: test_имя_файла_собирается_из_отмеченных_частей
+- id: T-music-scenario-test_число_файлов_известно_до_загрузки
+  layer: e2e
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/e2e/test_yandex_music_scenario.py
+  fn: test_число_файлов_известно_до_загрузки
+- id: T-music-scenario-test_уже_скачанный_файл_не_перекачивается
+  layer: e2e
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/e2e/test_yandex_music_scenario.py
+  fn: test_уже_скачанный_файл_не_перекачивается
+- id: T-music-scenario-test_в_файле_записаны_теги
+  layer: e2e
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/e2e/test_yandex_music_scenario.py
+  fn: test_в_файле_записаны_теги
+- id: T-music-scenario-test_без_токена_загрузка_объясняет_что_нужен_токен
+  layer: e2e
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/e2e/test_yandex_music_scenario.py
+  fn: test_без_токена_загрузка_объясняет_что_нужен_токен
+- id: T-music-window-test_в_окне_музыка_показывает_форматы_звука
+  layer: e2e
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/e2e/test_yandex_music_scenario.py
+  fn: test_в_окне_музыка_показывает_форматы_звука
+- id: T-music-window-test_в_окне_музыка_показывает_папку_для_музыки
+  layer: e2e
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/e2e/test_yandex_music_scenario.py
+  fn: test_в_окне_музыка_показывает_папку_для_музыки
+- id: T-music-window-test_в_окне_видео_показывает_папку_для_видео
+  layer: e2e
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/e2e/test_yandex_music_scenario.py
+  fn: test_в_окне_видео_показывает_папку_для_видео
+- id: T-music-link-test_трек_в_альбоме_распознаётся
+  layer: unit
+  covers:
+  - R3
+  - R6
+  - AC1
+  file: tests/unit/test_yandex_music.py
+  fn: test_трек_в_альбоме_распознаётся
+- id: T-music-link-test_трек_без_альбома_распознаётся
+  layer: unit
+  covers:
+  - R3
+  - R6
+  - AC1
+  file: tests/unit/test_yandex_music.py
+  fn: test_трек_без_альбома_распознаётся
+- id: T-music-link-test_альбом_распознаётся
+  layer: unit
+  covers:
+  - R3
+  - R6
+  - AC1
+  file: tests/unit/test_yandex_music.py
+  fn: test_альбом_распознаётся
+- id: T-music-link-test_старый_плейлист_распознаётся
+  layer: unit
+  covers:
+  - R3
+  - R6
+  - AC1
+  file: tests/unit/test_yandex_music.py
+  fn: test_старый_плейлист_распознаётся
+- id: T-music-link-test_новый_плейлист_по_uuid_распознаётся
+  layer: unit
+  covers:
+  - R3
+  - R6
+  - AC1
+  file: tests/unit/test_yandex_music.py
+  fn: test_новый_плейлист_по_uuid_распознаётся
+- id: T-music-link-test_артист_распознаётся
+  layer: unit
+  covers:
+  - R3
+  - R6
+  - AC1
+  file: tests/unit/test_yandex_music.py
+  fn: test_артист_распознаётся
+- id: T-music-link-test_метки_в_конце_ссылки_не_мешают
+  layer: unit
+  covers:
+  - R3
+  - R6
+  - AC1
+  file: tests/unit/test_yandex_music.py
+  fn: test_метки_в_конце_ссылки_не_мешают
+- id: T-music-link-test_другие_домены_яндекса_понимаются
+  layer: unit
+  covers:
+  - R3
+  - R6
+  - AC1
+  file: tests/unit/test_yandex_music.py
+  fn: test_другие_домены_яндекса_понимаются
+- id: T-music-link-test_чужая_ссылка_не_распознаётся
+  layer: unit
+  covers:
+  - R3
+  - R6
+  - AC1
+  file: tests/unit/test_yandex_music.py
+  fn: test_чужая_ссылка_не_распознаётся
+- id: T-music-link-test_альбомы_артиста_объясняют_отказ
+  layer: unit
+  covers:
+  - R3
+  - R6
+  - AC1
+  file: tests/unit/test_yandex_music.py
+  fn: test_альбомы_артиста_объясняют_отказ
+- id: T-music-rule-test_подпись_lossless_совпадает_с_ожидаемой
+  layer: unit
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/unit/test_yandex_music.py
+  fn: test_подпись_lossless_совпадает_с_ожидаемой
+- id: T-music-rule-test_подпись_mp3_считается_по_соли_и_пути
+  layer: unit
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/unit/test_yandex_music.py
+  fn: test_подпись_mp3_считается_по_соли_и_пути
+- id: T-music-rule-test_токен_достаётся_из_ссылки_после_входа
+  layer: unit
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/unit/test_yandex_music.py
+  fn: test_токен_достаётся_из_ссылки_после_входа
+- id: T-music-rule-test_токен_достаётся_из_голого_значения
+  layer: unit
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/unit/test_yandex_music.py
+  fn: test_токен_достаётся_из_голого_значения
+- id: T-music-rule-test_пустой_ввод_не_даёт_токена
+  layer: unit
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/unit/test_yandex_music.py
+  fn: test_пустой_ввод_не_даёт_токена
+- id: T-music-rule-test_имя_файла_собирается_из_отмеченных_частей
+  layer: unit
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/unit/test_yandex_music.py
+  fn: test_имя_файла_собирается_из_отмеченных_частей
+- id: T-music-rule-test_имя_файла_без_частей_не_пустое
+  layer: unit
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/unit/test_yandex_music.py
+  fn: test_имя_файла_без_частей_не_пустое
+- id: T-music-rule-test_в_имени_файла_нет_запрещённых_знаков
+  layer: unit
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/unit/test_yandex_music.py
+  fn: test_в_имени_файла_нет_запрещённых_знаков
+- id: T-music-rule-test_форматы_музыки_включают_вариант_как_отдал_яндекс
+  layer: unit
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/unit/test_yandex_music.py
+  fn: test_форматы_музыки_включают_вариант_как_отдал_яндекс
+- id: T-music-tags-test_контейнер_определяется_по_волшебным_байтам
+  layer: unit
+  covers:
+  - R3
+  - AC1
+  file: tests/unit/test_music_tags.py
+  fn: test_контейнер_определяется_по_волшебным_байтам
+- id: T-music-tags-test_в_mp3_записываются_теги_и_текст_песни
+  layer: unit
+  covers:
+  - R3
+  - AC1
+  file: tests/unit/test_music_tags.py
+  fn: test_в_mp3_записываются_теги_и_текст_песни
+- id: T-music-tags-test_обложка_встраивается_в_mp3
+  layer: unit
+  covers:
+  - R3
+  - AC1
+  file: tests/unit/test_music_tags.py
+  fn: test_обложка_встраивается_в_mp3
+- id: T-music-tags-test_теги_в_flac
+  layer: unit
+  covers:
+  - R3
+  - AC1
+  file: tests/unit/test_music_tags.py
+  fn: test_теги_в_flac
+- id: T-music-tags-test_контейнер_flac_определяется_по_заголовку
+  layer: unit
+  covers:
+  - R3
+  - AC1
+  file: tests/unit/test_music_tags.py
+  fn: test_контейнер_flac_определяется_по_заголовку
+- id: T-music-source-test_реестр_знает_три_источника
+  layer: unit
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/unit/test_sources_music.py
+  fn: test_реестр_знает_три_источника
+- id: T-music-source-test_ссылки_яндекс_музыки_распознаются
+  layer: unit
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/unit/test_sources_music.py
+  fn: test_ссылки_яндекс_музыки_распознаются
+- id: T-music-source-test_у_каждого_источника_своя_папка
+  layer: unit
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/unit/test_sources_music.py
+  fn: test_у_каждого_источника_своя_папка
+- id: T-music-source-test_папки_по_умолчанию_у_каждого_свое_место
+  layer: unit
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/unit/test_sources_music.py
+  fn: test_папки_по_умолчанию_у_каждого_свое_место
+- id: T-music-source-test_ffmpeg_яндекс_музыки_необязателен
+  layer: unit
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/unit/test_sources_music.py
+  fn: test_ffmpeg_яндекс_музыки_необязателен
+- id: T-music-source-test_источник_яндекс_музыки_не_считается_чужим_сайтом
+  layer: unit
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/unit/test_sources_music.py
+  fn: test_источник_яндекс_музыки_не_считается_чужим_сайтом

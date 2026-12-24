@@ -17,6 +17,7 @@ import threading
 from collections.abc import Callable
 from pathlib import Path
 
+from .binaries import find_ffmpeg
 from .downloader import DownloadEvent, DownloadEventKind, DownloadResult
 from .formats import AudioFormat
 from .music_tags import write_tags
@@ -105,7 +106,9 @@ class YandexMusicRunner:
         self._name_options = name_options if name_options is not None else MusicNameOptions()
         self._with_cover = with_cover
         self._with_lyrics = with_lyrics
-        self._ffmpeg_path = ffmpeg_path
+        # ffmpeg нужен только для перекодировки и для FLAC-в-MP4: без него файл
+        # остаётся в контейнере, в котором его отдал Яндекс.
+        self._ffmpeg_path = ffmpeg_path if ffmpeg_path is not None else find_ffmpeg()
         self._on_event = on_event
         self._collection: Collection | None = None
         self._link: YandexMusicLink | None = None
