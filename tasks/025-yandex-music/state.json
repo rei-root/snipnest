@@ -2,7 +2,9 @@
   "context": {
     "research_ids": [
       "SRC-I1",
-      "SRC-I2"
+      "SRC-I2",
+      "SRC-I3",
+      "SRC-I4"
     ]
   },
   "current_actor": "ba",
