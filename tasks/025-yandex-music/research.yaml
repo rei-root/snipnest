@@ -1,0 +1,280 @@
+entries:
+- id: SRC-I1
+  phase: интервью
+  kind: api
+  title: 'yt-dlp — экстракторы Яндекс.Музыки: какие ссылки понимает и что отдаёт'
+  findings: 'Экстракторы yandexmusic в yt-dlp (файл yt_dlp/extractor/yandexmusic.py):
+    1) YandexMusicTrackIE — трек: https://music.yandex.<tld>/album/<album_id>/track/<id>,
+    где tld — ru, kz, ua, by, com. 2) YandexMusicAlbumIE — альбом: /album/<id>; отдаётся
+    список ссылок на треки альбома (playlist_result). 3) YandexMusicPlaylistIE — плейлист
+    пользователя: /users/<user>/playlists/<id>; тоже список треков. 4) YandexMusicArtistTracksIE
+    — треки артиста: /artist/<id>/tracks; YandexMusicArtistAlbumsIE — альбомы артиста:
+    /artist/<id>/albums. 5) Трек отдаётся одним mp3: в сведениях ext=mp3, acodec и
+    abr (битрейт), прямая http-ссылка с подписью md5; title = "Артист - Название трека",
+    id — номер трека, также приходят album, album_artist, release_year, track_number,
+    duration. Отдельных видеопотоков и звуковых потоков нет — это уже готовый звуковой
+    файл. 6) Яндекс отдаёт лучшее доступное качество: экстрактор запрашивает download/m?hq=1
+    (highest quality). 7) Капча: если Яндекс считает запросы автоматическими, экстрактор
+    поднимает ошибку с текстом "YandexMusic has considered yt-dlp requests automated
+    and asks you to solve a CAPTCHA", и прямо советует экспортировать cookies с music.yandex.ru
+    и передать их через --cookies. 8) Ссылки треков внутри альбома и плейлиста экстрактор
+    собирает сам, каждый — вида /album/<id>/track/<id>.'
+  url: https://raw.githubusercontent.com/yt-dlp/yt-dlp/master/yt_dlp/extractor/yandexmusic.py
+  version: master на 2026-12-05; в проекте закреплена версия 2026.11.23 (каталог компонентов)
+  currency_evidence: 'Файл экстрактора прочитан в этой сессии из master-ветки официального
+    репозитория (raw.githubusercontent.com/yt-dlp/yt-dlp/master/yt_dlp/extractor/yandexmusic.py),
+    и страница трека music.yandex.ru/album/540508/track/4878838 открыта из этой же
+    сессии: содержимое отдалось без капчи, в треке и альбоме видны название, исполнитель
+    и список из 50 треков.'
+  topics:
+  - виды ссылок Яндекс.Музыки, которые понимает yt-dlp
+  - 'что отдаёт трек: mp3, качество, имя файла, метаданные'
+  - альбом и плейлист как список треков
+  - капча Яндекса и что yt-dlp говорит по этому поводу
+  deprecated_apis: []
+  applies_to:
+  - package: yt-dlp
+    version: 2026.11.23
+  recorded_at: '2026-12-24T17:22:12+00:00'
+- id: SRC-I2
+  phase: интервью
+  kind: api
+  title: 'yt-dlp — параметры для списка файлов: подсчёт, имена, ошибки, перекодировка'
+  findings: 'Параметры yt-dlp, на которых держится загрузка списка треков: 1) -J/--dump-single-json
+    печатает сведения обо всём списке одной строкой JSON; вместе с --flat-playlist
+    («не извлекать записи списка») он перечисляет треки, ничего не скачивая — этим
+    узнаётся число файлов до загрузки, как gallery-dl узнаёт его через --simulate.
+    2) --print-to-file after_move:%(filepath)s ФАЙЛ дописывает путь к каждому готовому
+    файлу: по числу строк видно, сколько треков уже на диске. Ключ after_move нужен
+    потому, что после постобработки имя меняется. 3) -i/--ignore-errors (по умолчанию
+    включён как --no-abort-on-error): недоступный трек не обрывает загрузку остальных
+    — ошибка идёт по этому треку. 4) --no-playlist оставляет от ссылки один ролик:
+    для альбома и плейлиста Яндекс.Музыки его использовать нельзя, иначе вместо списка
+    скачается один файл. 5) -x/--audio-format перекодирует звук средствами ffmpeg
+    (нужен ffmpeg), пресет -t mp3 — это «-f ba[acodec^=mp3]/ba/b -x --audio-format
+    mp3»: mp3 перекодируется заново, качество теряется. 6) -o/-P задают имя файла
+    и путь: шаблон «%(title)s [%(id)s].%(ext)s» даёт «Исполнитель - Трек [номер].mp3».
+    7) Формат у Яндекс.Музыки один — mp3: отдельных форматов выбора потоков, как у
+    видео, нет.'
+  url: https://raw.githubusercontent.com/yt-dlp/yt-dlp/master/README.md
+  version: master на 2026-12-05 (прочитан раздел USAGE AND OPTIONS и OUTPUT TEMPLATE)
+  currency_evidence: 'README официального репозитория yt-dlp прочитан в этой сессии:
+    разделы «Video Selection», «Verbosity and Simulation Options», «Filesystem Options»
+    и «Post-Processing Options». Формулировки совпадают со справкой установленного
+    в системе бинаря (/usr/bin/yt-dlp).'
+  topics:
+  - '-J/--dump-single-json и --flat-playlist: узнать состав списка, ничего не скачивая'
+  - '--print-to-file after_move:%(filepath)s: путь к каждому готовому файлу'
+  - '-i/--ignore-errors: не прерывать список из-за одного недоступного трека'
+  - '--no-playlist: почему его нельзя применять к альбому и плейлисту Яндекс.Музыки'
+  - '-x/--audio-format и пресет -t mp3: перекодировка средствами ffmpeg'
+  deprecated_apis: []
+  applies_to:
+  - package: yt-dlp
+    version: 2026.11.23
+  recorded_at: '2026-12-24T17:22:12+00:00'
+- id: SRC-I3
+  phase: интервью
+  kind: api
+  title: 'Яндекс.Музыка — рабочий API после майского переезда 2026: api.music.yandex.net
+    и OAuth-токен'
+  findings: 'Рабочий путь к Яндекс.Музыке сегодня — мобильный API api.music.yandex.net
+    с OAuth-токеном (старый веб-API music.yandex.ru/handlers/*.jsx Яндекс снёс в мае
+    2026 — см. SRC-I4). 1) Заголовки: Authorization: OAuth <токен>, Accept: application/json,
+    X-Yandex-Music-Client: YandexMusicAndroid/24023621, User-Agent приложения. 2)
+    Метаданные: POST /tracks (track-ids=<id>) — сведения о треке; GET /albums/<id>/with-tracks
+    — альбом с треками по томам; GET /users/<owner>/playlists/<kinds> — старый плейлист;
+    GET /playlist/<uuid> — новый плейлист по UUID (в ссылке вида /playlists/<uuid>,
+    бывает с префиксом «lk.»). 3) Качество: GET /tracks/<id>/download-info отдаёт
+    список вариантов: codec (mp3/aac/flac), bitrateInKbps, preview (true — это 30-секундный
+    отрывок, а не трек) и downloadInfoUrl. Взят downloadInfoUrl с &format=json → host,
+    path, ts, s; подпись md5 от «XGRlBW9FXlekgbPrRHuSiA» + path[1:] + s; итоговая
+    ссылка https://<host>/get-mp3/<md5>/<ts><path>. 4) FLAC: отдельный путь /get-file-info
+    с подписью HMAC-SHA256 и расшифровкой потока AES-CTR (нужен pycryptodome); доступен
+    только аккаунтам с подпиской — у аккаунта владельца вариантов FLAC нет, download-info
+    отдал единственный mp3 192 kbps. 5) Токен обязателен для скачивания: без него
+    download-info отдаёт 403, ошибка понятная: «Я.Музыка требует OAuth-токен для скачивания
+    (download-info → 403)». 6) Файл не пустой: полный трек — 4 628 061 байт, первые
+    байты — mp3-сигнатура (0xfffb); у превью размер в сотни килобайт, поэтому «файл
+    короче 1 КБ» — верный признак неудачи.'
+  url: https://api.music.yandex.net
+  version: живой API на 2026-12-24; мобильный клиент YandexMusicAndroid/24023621
+  currency_evidence: 'Все запросы этой записи выполнены вживую из сессии на машине
+    владельца с его OAuth-токеном (файл /home/sato/get_yandex_token/token.txt, получен
+    скриптом get_yandex_token.py через oauth.yandex.ru/authorize?response_type=token&client_id=23cabbbdc6cd418abb4b39c32c41195d):
+    POST /tracks — 200, GET /albums/{id}/with-tracks — 200, GET /tracks/{id}/download-info
+    — 200, и полный цикл до mp3-файла — 200, content-type audio/mpeg, 4 628 061 байт.'
+  topics:
+  - 'база API: https://api.music.yandex.net, заголовок X-Yandex-Music-Client: YandexMusicAndroid/24023621'
+  - 'метаданные: трек, альбом, плейлист (старый и UUID)'
+  - 'качество: mp3 из download-info; FLAC только по подписке и зашифрован'
+  - 'подпись ссылки на файл: md5 от соли и пути'
+  - 'токен обязателен: без него download-info отдаёт 403'
+  deprecated_apis:
+  - YandexMusicBaseIE._call_api
+  applies_to:
+  - package: yandex music api
+    version: 2026-05 (переезд на api.music.yandex.net)
+  recorded_at: '2026-12-24T17:31:52+00:00'
+- id: SRC-I4
+  phase: интервью
+  kind: api
+  title: yt-dlp — экстрактор Яндекс.Музыки больше не работает, а сведения о новом
+    API взяты из действующего проекта
+  findings: '1) Экстрактор yandexmusic в yt-dlp опирался на веб-API Яндекса (handlers/*.jsx);
+    этот API Яндекс снёс в мае 2026, и экстрактор с тех пор не чинили: последнее содержательное
+    изменение файла — коммит 2022 года, дальше только чистка кода. 2) Живая проверка:
+    yt-dlp 2026.12.12 на ссылку трека падает TypeError (NoneType не подписывается)
+    — ответ API приходит пустым; curl к тому же эндпоинту получает 301 на страницу-приложение.
+    3) Значит «качать Яндекс.Музыку тем же бинарником, что YouTube» невозможно: для
+    Яндекс.Музыки нужен свой клиент мобильного API с токеном (подробности — SRC-I3).
+    4) Источник сведений о новом API — действующий сторонний проект vladimir120307-droid/yandex-music-downloader
+    (MIT, обновлён 2026-12-23): его модуль desktop/yandex_music.py показывает текущие
+    эндпоинты, подписи, разбор ссылок и требование токена; его README и код сверены
+    с живыми ответами API из этой сессии. 5) Отсюда же видно, что Yandex-ссылок больше
+    двух видов: трек, альбом, плейлист — старый (/users/<owner>/playlists/<id>) и
+    новый UUID (/playlists/<uuid>).'
+  url: https://github.com/yt-dlp/yt-dlp/blob/master/yt_dlp/extractor/yandexmusic.py
+  version: yt-dlp 2026.12.12 (установлен через uv в этой сессии); файл экстрактора
+    не менялся с 2022 года
+  currency_evidence: 'Экстрактор запущен вживую из сессии: yt-dlp 2026.12.12 на ссылку
+    https://music.yandex.ru/album/540508/track/4878838 падает с «ERROR: NoneType object
+    is not subscriptable» (yt_dlp/extractor/yandexmusic.py, строка 110). Тот же запрос
+    curl к music.yandex.ru/handlers/track.jsx отдаёт 301 на страницу-приложение. Сведения
+    о новом API сверены с действующим проектом vladimir120307-droid/yandex-music-downloader
+    (MIT, обновлён 2026-12-23), файл desktop/yandex_music.py.'
+  topics:
+  - 'yt-dlp и Яндекс.Музыка: экстрактор сломан, переиспользовать нельзя'
+  - 'причина: старый веб-API Яндекса снесён в мае 2026'
+  - 'откуда взяты сведения о новом API: действующий сторонний проект'
+  - 'замена: свой клиент api.music.yandex.net, а не готовый бинарник'
+  deprecated_apis:
+  - YandexMusicBaseIE._call_api
+  applies_to:
+  - package: yt-dlp
+    version: 2026.12.12
+  recorded_at: '2026-12-24T17:31:52+00:00'
+- id: SRC-I5
+  phase: интервью
+  kind: capabilities
+  title: Возможности, найденные для загрузки с Яндекс.Музыки, и решения владельца
+    по ним
+  findings: Загрузка с Яндекс.Музыки упирается в пятнадцать технических решений. По
+    каждому принято решение — нужно, не нужно или отложено — с причиной; решения по
+    формату файла, имени, тегам, обложке, тексту песни и папкам приняты владельцем
+    в интервью 2026-12-24.
+  url: https://api.music.yandex.net
+  version: живой API на 2026-12-24
+  currency_evidence: 'Каждая возможность из списка проверена вживую из сессии на машине
+    владельца с его OAuth-токеном: /tracks — 200, /albums/<id>/with-tracks — 200,
+    /users/<owner>/playlists/<id> — 200, /playlist/<uuid> — 200, /artists/<id>/tracks
+    — 200, /tracks/<id>/download-info — 200, /get-file-info с HMAC-подписью — 200
+    (поток зашифрован, расшифровка AES-CTR проверена на файле), плейлист владельца
+    2aadd961-715d-adbf-9e53-0afbc8ffd871 — 13 треков.'
+  topics:
+  - исполнитель загрузки для Яндекс.Музыки
+  - виды ссылок, которые понимаются
+  - где брать токен и где он хранится
+  - 'качество: FLAC или лучшее доступное'
+  - имя файла, теги, обложка, текст песни
+  - формат на диске и перекодировка
+  - папка у каждого источника своя
+  deprecated_apis: []
+  applies_to:
+  - package: yandex music api
+    version: 2026-05
+  capabilities:
+  - id: C-1
+    name: Загрузку Яндекс.Музыки выполняет собственный клиент мобильного API api.music.yandex.net
+    decision: нужно
+    rationale: 'yt-dlp сегодня Яндекс.Музыку не качает: его экстрактор опирается на
+      веб-API handlers/*.jsx, который Яндекс снёс в мае 2026 (живая проверка: yt-dlp
+      2026.12.12 падает TypeError). Готового бинарника, который умеет новый API, нет
+      — значит клиент пишем в приложении.'
+  - id: C-2
+    name: 'Распознаются все виды ссылок Яндекс.Музыки: трек, альбом, плейлист старый
+      и новый UUID, страница артиста'
+    decision: нужно
+    rationale: 'Ответ владельца на вопрос о видах ссылок: «Любой». Каждый вид подтверждён
+      живым запросом: /tracks, /albums/<id>/with-tracks, /users/<owner>/playlists/<id>,
+      /playlist/<uuid>, /artists/<id>/tracks.'
+  - id: C-3
+    name: Запрашивается lossless-мастер через /get-file-info с подписью HMAC-SHA256
+    decision: нужно
+    rationale: 'Ответ владельца: «Флак сразу нужен. Яндекс плюс у меня есть». Подпись
+      проверена вживую: ответ приходит с codec, битрейтом, ключом и ссылкой на зашифрованный
+      поток.'
+  - id: C-4
+    name: Поток расшифровывается AES-CTR (нужен pycryptodome)
+    decision: нужно
+    rationale: 'Поток V2 приходит зашифрованным: без расшифровки файл нечитаем. Проверено
+      вживую — после расшифровки получается валидный контейнер (ftyp). Стандартной
+      библиотеки Python для AES нет, поэтому добавляем pycryptodome в зависимости
+      проекта.'
+  - id: C-5
+    name: Если lossless недоступен — берётся лучшее доступное из /download-info (mp3
+      320, aac-mp4 256, mp3 192)
+    decision: нужно
+    rationale: 'FLAC есть не у всех треков: на трёх треках владельца API отдал mp3
+      320 и aac-mp4 256. Ответ владельца: «если отдал сразу флак, качаем флак, если
+      нет, ну значит доступный формат».'
+  - id: C-6
+    name: Теги и обложка пишутся в файл через mutagen
+    decision: нужно
+    rationale: 'Ответ владельца: «По умолчанию все сразу да, обложка, название трека
+      и тд», при этом настраиваемо. mutagen — чистый Python, ставится в зависимости
+      проекта; для FLAC он умеет VorbisComment с картинкой, для mp3 — ID3.'
+  - id: C-7
+    name: Текст песни подтягивается через /tracks/<id>/supplement и вписывается в
+      теги по галочке
+    decision: нужно
+    rationale: 'Ответ владельца: «Если есть - вписывай. Но это так же должно быть
+      настраиваемым». Эндпоинт отдаёт текст песни анонимно.'
+  - id: C-8
+    name: Формат на диске выбирается владельцем, перекодировка идёт через ffmpeg
+    decision: нужно
+    rationale: 'Ответ владельца на первый вопрос: «Можно конвертировать». ffmpeg в
+      приложении уже есть, это внешняя программа мастера установки, а не пакет Python.'
+  - id: C-9
+    name: Токен получается самим приложением через OAuth в браузере и хранится в системном
+      хранилище
+    decision: нужно
+    rationale: 'Ответ владельца: «Как пинтерест, но при этом можно сделать так, что
+      бы приложение могло автоматически само его получить... человейк войдет и после
+      оно сразу извлекает токен». Так же устроен токен Pinterest — он лежит в системном
+      хранилище, а не в файле настроек.'
+  - id: C-10
+    name: 'У каждого источника своя папка: картинки, видео и музыка'
+    decision: нужно
+    rationale: 'Ответ владельца: «Вариант (б)» — отдельная настройка для музыки; и
+      отдельная правка: «пусть видео с youtube сохраняет в отдельную папку youtube
+      в видео по умолчанию».'
+  - id: C-11
+    name: Число файлов узнаётся заранее, до загрузки
+    decision: нужно
+    rationale: 'Счётчик «скачано X из Y» — часть правила приложения: у Pinterest число
+      файлов известно из предварительного прохода gallery-dl. Для Яндекс.Музыки число
+      треков берётся из ответа со списком (альбом, плейлист, артист), для одиночного
+      трека оно равно единице.'
+  - id: C-12
+    name: Подкасты (/podcast/<id>, /podcast/<id>/episode/<id>)
+    decision: не_нужно
+    rationale: Владелец перечислил треки и плейлисты; подкасты — отдельный вид контента
+      со своим оформлением, в эту задачу они не входят.
+  - id: C-13
+    name: Чтение токена из файла на диске (~/get_yandex_token/token.txt)
+    decision: не_нужно
+    rationale: 'Владелец прямо сказал: скрипт доставания токена «не обязательно его
+      использовать, просто как факт, что можно». Приложение получает токен само, через
+      OAuth.'
+  - id: C-14
+    name: Вход по логину и паролю вместо токена
+    decision: не_нужно
+    rationale: Яндекс отдаёт доступ через OAuth-токен; логин и пароль приложению не
+      нужны.
+  - id: C-15
+    name: Обложка отдельным файлом рядом с треком
+    decision: не_нужно
+    rationale: Обложка идёт внутрь файла тегом — владелец просил именно это («обложку
+      вкючать или нет»).
+  recorded_at: '2026-12-24T18:11:52+00:00'
