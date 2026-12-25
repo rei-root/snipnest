@@ -534,3 +534,35 @@ tests:
   - AC1
   file: tests/e2e/test_yandex_music_scenario.py
   fn: test_прерванная_загрузка_не_оставляет_временных_файлов
+- id: T-music-scope-local
+  layer: unit
+  covers:
+  - R2
+  - R5
+  file: tests/unit/test_scope.py
+  fn: test_приложение_локальное_и_однопользовательское
+- id: T-music-scope-network
+  layer: unit
+  covers:
+  - R2
+  - R5
+  file: tests/unit/test_scope.py
+  fn: test_в_сеть_ходит_только_клиент_яндекс_музыки
+- id: T-music-scenario-track-r1
+  layer: e2e
+  covers:
+  - R1
+  - R3
+  - R4
+  - AC1
+  file: tests/e2e/test_yandex_music_scenario.py
+  fn: test_трек_ложится_прямо_в_папку_музыки
+- id: T-music-scenario-album-r1
+  layer: e2e
+  covers:
+  - R1
+  - R3
+  - R4
+  - AC1
+  file: tests/e2e/test_yandex_music_scenario.py
+  fn: test_альбом_ложится_в_подпапку_с_названием
