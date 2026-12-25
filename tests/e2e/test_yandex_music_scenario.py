@@ -192,6 +192,29 @@ def test_флэк_из_mp4_не_оставляет_временных_файло
     assert not list(tmp_path.glob(".*.part"))
 
 
+def test_прерванная_загрузка_не_оставляет_временных_файлов(tmp_path: Path) -> None:
+    """Загрузка сорвалась — временный файл тоже убирается."""
+    from snipnest.yandex_music import YandexMusicError
+
+    class FailingClient(FakeClient):
+        """Клиент, который рвёт загрузку на полпути."""
+
+        def download(self, source: Any, destination: Any, **kwargs: Any) -> Any:
+            """Начать загрузку и упасть."""
+            Path(destination).write_bytes(MP3_HEADER)
+            raise YandexMusicError("загрузка сорвалась")
+
+    runner = YandexMusicRunner(
+        token="token",
+        destination=tmp_path,
+        client=FailingClient(Collection(tracks=(TRACK,))),
+    )
+    result = runner.run("https://music.yandex.ru/album/3935392/track/32307659")
+
+    assert result.errors == 1
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_без_токена_загрузка_объясняет_что_нужен_токен(tmp_path: Path) -> None:
     from snipnest.yandex_music import YandexMusicError
 

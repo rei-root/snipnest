@@ -212,13 +212,18 @@ class YandexMusicRunner:
 
         directory.mkdir(parents=True, exist_ok=True)
         raw_path = directory / f".{name}.part"
-        self._client.download(
-            source,
-            raw_path,
-            on_chunk=lambda size: self._emit_chunk(index, total),
-            cancelled=lambda: self._cancelled,
-        )
-        path = self._finish(raw_path, final_path, source)
+        try:
+            self._client.download(
+                source,
+                raw_path,
+                on_chunk=lambda size: self._emit_chunk(index, total),
+                cancelled=lambda: self._cancelled,
+            )
+            path = self._finish(raw_path, final_path, source)
+        except YandexMusicError:
+            # Загрузка сорвалась — временный файл тоже не должен остаться.
+            raw_path.unlink(missing_ok=True)
+            raise
         self._write_tags(path, track)
         return str(path)
 
