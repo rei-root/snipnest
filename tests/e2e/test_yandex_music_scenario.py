@@ -47,8 +47,9 @@ MP3_HEADER = b"ID3\x04\x00\x00\x00\x00\x00\x00" + b"\xff\xfb\x90\x00" * 64
 class FakeClient:
     """Подставной клиент Яндекс.Музыки: файлы пишутся на диск как есть."""
 
-    def __init__(self, collection: Collection) -> None:
+    def __init__(self, collection: Collection, codec: str = "mp3") -> None:
         self._collection = collection
+        self.codec = codec
         self.downloaded: list[str] = []
 
     def collection(self, link: Any) -> Collection:
@@ -57,7 +58,11 @@ class FakeClient:
 
     def audio_source(self, track: TrackInfo) -> AudioSource:
         """Ссылка на файл трека."""
-        return AudioSource(url=f"https://music.yandex.ru/stream/{track.track_id}", codec="mp3")
+        return AudioSource(
+            url=f"https://music.yandex.ru/stream/{track.track_id}",
+            codec=self.codec,
+            extension="mp3",
+        )
 
     def download(
         self,
@@ -155,6 +160,36 @@ def test_в_файле_записаны_теги(tmp_path: Path) -> None:
     assert tags["TPE1"].text == ["Metallica"]
     lyrics = tags.getall("USLT")
     assert lyrics and lyrics[0].text == "Слова песни"
+
+
+def test_временные_файлы_не_остаются_в_папке(tmp_path: Path) -> None:
+    """После загрузки в папке остаются только готовые файлы.
+
+    Временный файл, в который качается трек, убирается всегда: мусор вида
+    «Название.part» в папке оставаться не должен.
+    """
+    runner = _runner(tmp_path, Collection(tracks=(TRACK,)))
+    runner.run("https://music.yandex.ru/album/3935392/track/32307659")
+
+    assert [path.name for path in tmp_path.iterdir()] == ["Metallica - For Whom The Bell Tolls.mp3"]
+    assert not list(tmp_path.glob("*.part"))
+    assert not list(tmp_path.glob(".*.part"))
+
+
+def test_флэк_из_mp4_не_оставляет_временных_файлов(tmp_path: Path) -> None:
+    """FLAC-в-MP4 без ffmpeg остаётся .m4a — и временных файлов нет."""
+    client = FakeClient(Collection(tracks=(TRACK,)), codec="flac-mp4")
+    runner = YandexMusicRunner(
+        token="token",
+        destination=tmp_path,
+        client=client,
+        ffmpeg_path="",
+    )
+    runner.run("https://music.yandex.ru/album/3935392/track/32307659")
+
+    assert [path.name for path in tmp_path.iterdir()] == ["Metallica - For Whom The Bell Tolls.m4a"]
+    assert not list(tmp_path.glob("*.part"))
+    assert not list(tmp_path.glob(".*.part"))
 
 
 def test_без_токена_загрузка_объясняет_что_нужен_токен(tmp_path: Path) -> None:

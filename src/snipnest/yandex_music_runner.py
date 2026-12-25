@@ -107,8 +107,10 @@ class YandexMusicRunner:
         self._with_cover = with_cover
         self._with_lyrics = with_lyrics
         # ffmpeg нужен только для перекодировки и для FLAC-в-MP4: без него файл
-        # остаётся в контейнере, в котором его отдал Яндекс.
-        self._ffmpeg_path = ffmpeg_path if ffmpeg_path is not None else find_ffmpeg()
+        # остаётся в контейнере, в котором его отдал Яндекс. Пустая строка —
+        # «ffmpeg нет вовсе», None — «найти самому».
+        found = ffmpeg_path if ffmpeg_path is not None else find_ffmpeg()
+        self._ffmpeg_path = found or None
         self._on_event = on_event
         self._collection: Collection | None = None
         self._link: YandexMusicLink | None = None
@@ -225,20 +227,40 @@ class YandexMusicRunner:
 
         FLAC-в-MP4 пересобирается в нативный flac без перекодирования; если
         выбран другой формат — файл переводится ffmpeg.
+
+        Временный файл убирается в любом случае: в папке остаются только
+        готовые файлы, без мусора вида «Название.part».
         """
-        path = raw_path
-        if source.codec == "flac-mp4":
-            path = self._remux_flac(path, final_path)
-        target = self._target_format
-        if target is not None and target.extension:
-            converted = final_path.with_suffix(f".{target.extension}")
-            self._convert(path, converted, target)
-            path.unlink(missing_ok=True)
-            path = converted
-        elif path != final_path:
-            path.replace(final_path)
-            path = final_path
-        return path
+        try:
+            path = self._remux_if_needed(raw_path, final_path, source)
+            target = self._target_format
+            if target is not None and target.extension:
+                converted = final_path.with_suffix(f".{target.extension}")
+                self._convert(path, converted, target)
+                if converted != path:
+                    path.unlink(missing_ok=True)
+                path = converted
+            elif path != final_path:
+                path.replace(final_path)
+                path = final_path
+            return path
+        finally:
+            raw_path.unlink(missing_ok=True)
+
+    def _remux_if_needed(self, raw_path: Path, final_path: Path, source: AudioSource) -> Path:
+        """FLAC-в-MP4 пересобрать в нативный flac; остальное — как есть.
+
+        Если пересборка не вышла, файл остаётся в контейнере, в котором его
+        отдал Яндекс, — и называется по этому контейнеру.
+        """
+        if source.codec != "flac-mp4":
+            return raw_path
+        remuxed = self._remux_flac(raw_path, final_path)
+        if remuxed != final_path:
+            fallback = final_path.with_suffix(".m4a")
+            raw_path.replace(fallback)
+            return fallback
+        return remuxed
 
     def _extension_for(self, source: AudioSource) -> str:
         """Расширение файла, который получится."""
@@ -250,7 +272,7 @@ class YandexMusicRunner:
 
     def _remux_flac(self, source: Path, target: Path) -> Path:
         """FLAC-в-MP4 → нативный flac: копия потока, без потери качества."""
-        if self._ffmpeg_path is None:
+        if not self._ffmpeg_path:
             return source
         command = [
             self._ffmpeg_path,
@@ -272,7 +294,7 @@ class YandexMusicRunner:
 
     def _convert(self, source: Path, target: Path, target_format: AudioFormat) -> None:
         """Перекодировать трек в выбранный формат через ffmpeg."""
-        if self._ffmpeg_path is None:
+        if not self._ffmpeg_path:
             raise YandexMusicError(
                 f"для формата {target_format.extension} нужен ffmpeg, а он не найден"
             )
