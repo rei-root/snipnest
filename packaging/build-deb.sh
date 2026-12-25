@@ -57,10 +57,10 @@ Installed-Size: $(du -sk "$STAGE" | cut -f1)
 Depends: libc6
 Section: net
 Priority: optional
-Description: Загрузчик картинок и видео
- GUI-обёртка над gallery-dl и yt-dlp: скачивание из Pinterest и видео
- с YouTube. Пакет самодостаточный: программа, Qt, переносимый Python и
- компоненты лежат внутри.
+Description: Загрузчик картинок, видео и музыки
+ GUI-обёртка над gallery-dl и yt-dlp: скачивание из Pinterest, видео
+ с YouTube и музыки с Яндекс.Музыки. Пакет самодостаточный: программа, Qt,
+ переносимый Python и компоненты лежат внутри.
 EOF
 
 mkdir -p "$DIST"

@@ -56,6 +56,15 @@ hiddenimports = [
     "keyring.backends.SecretService",
     "keyring.backends.kwallet",
     "keyring.backends.fail",
+    # Яндекс.Музыка: теги с обложкой (mutagen) и расшифровка потока
+    # (pycryptodome). Импорты внутри функций — Analysis их не всегда видит.
+    "mutagen",
+    "mutagen.id3",
+    "mutagen.flac",
+    "mutagen.mp4",
+    "Crypto",
+    "Crypto.Cipher",
+    "Crypto.Cipher.AES",
 ]
 
 # Модули Qt, которыми приложение не пользуется: без них бандл меньше
