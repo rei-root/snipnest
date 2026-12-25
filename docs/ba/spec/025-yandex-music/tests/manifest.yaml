@@ -398,3 +398,115 @@ tests:
   - AC1
   file: tests/unit/test_sources_music.py
   fn: test_источник_яндекс_музыки_не_считается_чужим_сайтом
+- id: T-music-token-capture
+  layer: unit
+  covers:
+  - R3
+  - AC1
+  file: tests/unit/test_yandex_music.py
+  fn: test_токен_ловится_из_адреса_страницы
+- id: T-music-token-timeout
+  layer: unit
+  covers:
+  - R3
+  - AC1
+  file: tests/unit/test_yandex_music.py
+  fn: test_без_входа_время_ожидания_истёкает
+- id: T-music-token-browser-failed
+  layer: unit
+  covers:
+  - R3
+  - AC1
+  file: tests/unit/test_yandex_music.py
+  fn: test_незапустившийся_браузер_даёт_понятную_ошибку
+- id: T-music-token-stats-off
+  layer: unit
+  covers:
+  - R3
+  - R5
+  file: tests/unit/test_yandex_music.py
+  fn: test_обёртка_менеджера_выключает_статистику
+- id: T-music-token-empty-check
+  layer: unit
+  covers:
+  - R3
+  - AC1
+  file: tests/unit/test_yandex_music.py
+  fn: test_пустой_токен_не_проходит_проверку
+- id: T-music-token-label-line
+  layer: unit
+  covers:
+  - R3
+  - AC1
+  file: tests/unit/test_yandex_music.py
+  fn: test_токен_достаётся_из_строки_с_меткой
+- id: T-music-token-file-paste
+  layer: unit
+  covers:
+  - R3
+  - AC1
+  file: tests/unit/test_yandex_music.py
+  fn: test_токен_достаётся_из_файла_с_двумя_строками
+- id: T-music-no-token-error
+  layer: unit
+  covers:
+  - R3
+  - AC1
+  file: tests/unit/test_yandex_music.py
+  fn: test_без_токена_файл_не_скачивается
+- id: T-music-token-stored
+  layer: unit
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/unit/test_settings.py
+  fn: test_токен_яндекс_музыки_сохраняется_и_читается
+- id: T-music-token-not-in-config
+  layer: unit
+  covers:
+  - R4
+  - AC1
+  file: tests/unit/test_settings.py
+  fn: test_токен_яндекс_музыки_не_попадает_в_конфиг
+- id: T-music-token-file-fallback
+  layer: unit
+  covers:
+  - R4
+  - AC1
+  file: tests/unit/test_settings.py
+  fn: test_без_системного_хранилища_токен_падает_в_файл
+- id: T-music-token-separate
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_settings.py
+  fn: test_токен_яндекс_музыки_не_затирает_токен_пинтереста
+- id: T-music-dialog-pasted
+  layer: unit
+  covers:
+  - R3
+  - AC1
+  file: tests/ui/test_yandex_music_token.py
+  fn: test_вставленный_токен_принимается
+- id: T-music-dialog-pasted-url
+  layer: unit
+  covers:
+  - R3
+  - AC1
+  file: tests/ui/test_yandex_music_token.py
+  fn: test_вставленная_ссылка_после_входа_принимается
+- id: T-music-dialog-captured
+  layer: unit
+  covers:
+  - R3
+  - AC1
+  file: tests/ui/test_yandex_music_token.py
+  fn: test_пойманный_токен_важнее_вставленного
+- id: T-music-dialog-failed
+  layer: unit
+  covers:
+  - R3
+  - AC1
+  file: tests/ui/test_yandex_music_token.py
+  fn: test_неудача_лови_токена_не_закрывает_диалог

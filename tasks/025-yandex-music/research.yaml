@@ -362,3 +362,42 @@ entries:
   - package: pycryptodome
     version: 3.23.0
   recorded_at: '2026-12-24T19:02:34+00:00'
+- id: SRC-C3
+  phase: код
+  kind: api
+  title: selenium — браузером управляет приложение, чтобы само поймать токен Яндекс.Музыки
+  findings: 'Что нужно, чтобы приложение само добывало токен (по образцу скрипта владельца):
+    1) Браузером управляет selenium: webdriver.Chrome() открывает окно, приложение
+    смотрит driver.current_url и вырезает access_token из адреса, которым Яндекс закончил
+    вход. Вход занимает минуты, поэтому ловля идёт в отдельном потоке, а окно остаётся
+    живым. 2) selenium-manager — отдельная программа, которой selenium ищет и качает
+    chromedriver. В собранном приложении она обязана лежать рядом с пакетом selenium:
+    путь считается от selenium/webdriver/common, а на Linux — linux-x86_64/selenium-manager.
+    Без неё бандл не запустит браузер. 3) Драйвер выбирается по имени в selenium.webdriver.__getattr__,
+    поэтому PyInstaller такой импорт не видит: в spec нужны скрытые импорты selenium.webdriver.chrome.webdriver,
+    selenium.webdriver.chrome.service, selenium.webdriver.chrome.options и selenium.webdriver.common.selenium_manager.
+    4) selenium-manager по умолчанию отправляет анонимную статистику на сторонний
+    сервис (plausible.io). Приложение своего ничего не отправляет — и через эту программу
+    тоже: перед запуском пишется обёртка, которая вызывает selenium-manager с флагом
+    --avoid-stats, и путь к ней передаётся в SE_MANAGER_PATH. 5) Если браузера в системе
+    нет или он не запускается, приложение говорит об этом прямо и предлагает вставить
+    токен руками: поле принимает и готовый токен, и ссылку после входа, и строку вида
+    «TOKEN: ...».'
+  url: https://www.selenium.dev/documentation/
+  version: selenium 4.47.0 (в зависимостях проекта), Chrome 162.0.8222.0, selenium-manager
+    0.4.55
+  currency_evidence: 'Всё проверено вживую на машине владельца: собранное frozen-приложение
+    запускает Chrome 162 через selenium-manager и открывает music.yandex.ru (проверено
+    на исходниках и на сборке PyInstaller). Токен из keyring читается собранным приложением
+    — проверено отдельной frozen-сборкой: «чтение: y0__wgBEIOKu…».'
+  topics:
+  - 'webdriver.Chrome(): окно браузера у владельца'
+  - 'ловинг токена: driver.current_url и access_token в адресе'
+  - 'selenium-manager: где лежит и почему нужен в бандле'
+  - '--avoid-stats: анонимная статистика selenium-manager выключается'
+  - скрытые импорты selenium для PyInstaller
+  deprecated_apis: []
+  applies_to:
+  - package: selenium
+    version: 4.47.0
+  recorded_at: '2026-12-25T08:22:28+00:00'
