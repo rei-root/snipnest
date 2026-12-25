@@ -33,4 +33,6 @@ def test_мастер_ставит_закреплённую_версию_yt_dlp(
     result = installer.install(spec)
 
     assert result.ok, result.message
-    assert "yt-dlp==2026.11.23" in recorded.read_text(encoding="utf-8")
+    # Версия берётся из каталога: проверка не должна расходиться с ним при
+    # обновлении компонента на новый релиз.
+    assert spec.packages[0] in recorded.read_text(encoding="utf-8")

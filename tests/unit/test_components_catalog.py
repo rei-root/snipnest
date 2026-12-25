@@ -20,6 +20,14 @@ def _pinned_version(spec: ComponentSpec) -> str:
     return spec.packages[0].split("==")[-1]
 
 
+#: Какая версия скриптов нужна закреплённому yt-dlp — из его требований:
+#: yt-dlp 2026.11.23 требует 0.8.0, а 2026.12.12 — 0.9.0.
+REQUIRED_EJS = {
+    "2026.11.23": "0.8.0",
+    "2026.12.12": "0.9.0",
+}
+
+
 def test_в_каталоге_пять_компонентов() -> None:
     assert len(COMPONENTS) == 5
 
@@ -84,8 +92,18 @@ def test_закреплённая_версия_yt_dlp_не_ниже_исправ
     assert _version_parts(_pinned_version(spec)) >= (2026, 11, 23)
 
 
-def test_версия_скриптов_задачи_остаётся_прежней() -> None:
-    """R3: yt-dlp 2026.11.23 работает со скриптами 0.8.0 — менять их не нужно."""
-    spec = component_by_id("yt-dlp-ejs")
-    assert spec is not None
-    assert spec.packages == ("yt-dlp-ejs==0.8.0",)
+def test_версия_скриптов_задачи_соответствует_yt_dlp() -> None:
+    """R3: скрипты задачи той версии, которую требует закреплённый yt-dlp.
+
+    yt-dlp указывает нужную версию yt-dlp-ejs в своих требованиях: если
+    закреплены другие скрипты, часть форматов YouTube просто не будет.
+    """
+    yt_dlp = component_by_id("yt-dlp")
+    ejs = component_by_id("yt-dlp-ejs")
+    assert yt_dlp is not None
+    assert ejs is not None
+
+    pinned_yt_dlp = _pinned_version(yt_dlp)
+    required = REQUIRED_EJS.get(pinned_yt_dlp)
+    assert required is not None, f"yt-dlp {pinned_yt_dlp}: неизвестная нужная версия скриптов"
+    assert ejs.packages == (f"yt-dlp-ejs=={required}",)
