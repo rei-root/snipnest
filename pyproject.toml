@@ -12,6 +12,8 @@ dependencies = [
     "mutagen>=1.47",
     # Расшифровка потока Яндекс.Музыки (AES-CTR).
     "pycryptodome>=3.20",
+    # Браузером управляет selenium: приложение само ловит токен Яндекс.Музыки.
+    "selenium>=4.20",
 ]
 
 [project.scripts]

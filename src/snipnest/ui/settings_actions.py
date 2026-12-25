@@ -10,6 +10,7 @@ from collections.abc import Callable
 from PySide6.QtWidgets import QWidget
 
 from ..settings import Settings
+from ..yandex_music_token import verify_token
 from .dialogs import (
     CookieSourceDialog,
     TokenDialog,
@@ -69,7 +70,7 @@ class SettingsActions:
         self._on_status("Токен Pinterest сохранён в системном хранилище")
 
     def edit_yandex_music_token(self) -> None:
-        """Получить токен Яндекс.Музыки и сохранить его."""
+        """Получить токен Яндекс.Музыки, сохранить его и проверить."""
         dialog = YandexMusicTokenDialog(self._parent)
         if dialog.exec() != YandexMusicTokenDialog.DialogCode.Accepted:
             return
@@ -77,8 +78,19 @@ class SettingsActions:
         if not token:
             self._on_status("Токен Яндекс.Музыки не задан")
             return
-        self._settings.set_yandex_music_token(token)
-        self._on_status("Токен Яндекс.Музыки сохранён в системном хранилище")
+        try:
+            self._settings.set_yandex_music_token(token)
+        except Exception as exc:
+            self._on_status(f"Не удалось сохранить токен: {exc}")
+            return
+        saved = self._settings.yandex_music_token or ""
+        if not saved:
+            self._on_status("Токен не сохранился: хранилище секретов недоступно")
+            return
+        if verify_token(saved):
+            self._on_status("Токен Яндекс.Музыки сохранён и проверен")
+        else:
+            self._on_status("Токен сохранён, но Яндекс его не принимает")
 
     def choose_gallery_dl(self) -> None:
         """Указать путь к бинарнику gallery-dl вручную."""

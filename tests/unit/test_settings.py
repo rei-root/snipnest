@@ -1,4 +1,4 @@
-"""Тесты настроек: папка сохранения и токен в системном хранилище."""
+"""Тесты настроек: папки сохранения и токены в системном хранилище."""
 
 from __future__ import annotations
 
@@ -205,3 +205,98 @@ def test_при_своём_токене_старый_хранилище_не_т�
 
     assert not moved
     assert stored[("snipnest", "pinterest-token")] == "current-value"
+
+
+class _BrokenStore:
+    """Хранилище, которое не работает: как без системного хранилища."""
+
+    def get(self) -> str | None:
+        """Прочитать: всегда отказ."""
+        raise RuntimeError("хранилище недоступно")
+
+    def set(self, secret: str) -> None:
+        """Записать: всегда отказ."""
+        raise RuntimeError("хранилище недоступно")
+
+
+class _MemoryStore:
+    """Хранилище в памяти: для проверки токена Яндекс.Музыки."""
+
+    def __init__(self) -> None:
+        self.value: str | None = None
+
+    def get(self) -> str | None:
+        """Прочитать сохранённое."""
+        return self.value
+
+    def set(self, secret: str) -> None:
+        """Сохранить."""
+        self.value = secret
+
+
+def test_токен_яндекс_музыки_сохраняется_и_читается(tmp_path) -> None:
+    """Токен Яндекс.Музыки лежит в своём хранилище и читается обратно."""
+    store = _MemoryStore()
+    settings = Settings(
+        config_path=tmp_path / "settings.json",
+        secret_store=FileSecretStore(tmp_path / "secret"),
+        music_secret_store=store,
+    )
+
+    settings.set_yandex_music_token("y0_secret")
+
+    assert store.value == "y0_secret"
+    assert settings.yandex_music_token == "y0_secret"
+
+
+def test_токен_яндекс_музыки_не_попадает_в_конфиг(tmp_path) -> None:
+    """Токен не должен лежать в открытом файле настроек."""
+    config = tmp_path / "settings.json"
+    settings = Settings(
+        config_path=config,
+        secret_store=FileSecretStore(tmp_path / "secret"),
+        music_secret_store=_MemoryStore(),
+    )
+    settings.set_yandex_music_token("y0_secret")
+    settings.save()
+
+    assert "y0_secret" not in config.read_text(encoding="utf-8")
+
+
+def test_без_системного_хранилища_токен_падает_в_файл(tmp_path) -> None:
+    """Хранилище недоступно — токен всё равно должен сохраниться."""
+    config = tmp_path / "settings.json"
+    settings = Settings(
+        config_path=config,
+        secret_store=FileSecretStore(tmp_path / "secret"),
+        music_secret_store=_BrokenStore(),
+    )
+
+    settings.set_yandex_music_token("y0_secret")
+
+    assert settings.yandex_music_token == "y0_secret"
+    assert (tmp_path / "secret-music").is_file()
+
+
+def test_токен_яндекс_музыки_не_затирает_токен_пинтереста(tmp_path, monkeypatch) -> None:
+    """У токенов разные имена в хранилище: токен Яндекс.Музыки свой."""
+    import keyring
+
+    stored: dict[tuple[str, str], str] = {}
+    monkeypatch.setattr(
+        keyring, "get_password", lambda service, username: stored.get((service, username))
+    )
+    monkeypatch.setattr(
+        keyring,
+        "set_password",
+        lambda service, username, secret: stored.__setitem__((service, username), secret),
+    )
+    settings = Settings(
+        config_path=tmp_path / "settings.json",
+        secret_store=FileSecretStore(tmp_path / "secret"),
+    )
+
+    settings.set_yandex_music_token("y0_secret")
+
+    assert stored[("snipnest", "yandex-music-token")] == "y0_secret"
+    assert ("snipnest", "pinterest-token") not in stored

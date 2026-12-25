@@ -182,8 +182,8 @@ class YandexMusicRunner:
             )
         if not self._token:
             raise YandexMusicError(
-                "нужен токен Яндекс.Музыки: он лежит в настройках, раздел "
-                "«Яндекс.Музыка» — кнопка «Получить токен» открывает страницу входа"
+                "токен Яндекс.Музыки не задан: получите его в настройках, раздел "
+                "«Яндекс.Музыка», кнопка «Получить токен»"
             )
         self._link = link
         self._collection = self._client.collection(link)

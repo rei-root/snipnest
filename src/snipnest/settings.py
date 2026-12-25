@@ -378,15 +378,27 @@ class Settings:
 
     @property
     def yandex_music_token(self) -> str | None:
-        """Токен Яндекс.Музыки из системного хранилища."""
+        """Токен Яндекс.Музыки из системного хранилища.
+
+        Если системного хранилища нет, токен лежит рядом с настройками в
+        файле с правами 0600 — как это сделано для токена Pinterest.
+        """
         try:
-            return self._music_secret_store.get()
+            value = self._music_secret_store.get()
         except Exception:
-            return None
+            value = None
+        if value:
+            return value
+        return FileSecretStore(self._config_path.parent / "secret-music").get()
 
     def set_yandex_music_token(self, token: str) -> None:
         """Сохранить токен Яндекс.Музыки."""
-        self._music_secret_store.set(token)
+        try:
+            self._music_secret_store.set(token)
+        except Exception:
+            fallback = FileSecretStore(self._config_path.parent / "secret-music")
+            fallback.set(token)
+            self._music_secret_store = fallback
 
     def clear_yandex_music_token(self) -> None:
         """Удалить токен Яндекс.Музыки."""

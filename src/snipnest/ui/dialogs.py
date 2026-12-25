@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QUrl
-from PySide6.QtGui import QDesktopServices
+import threading
+
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -18,7 +19,8 @@ from PySide6.QtWidgets import (
 )
 
 from ..cookies import detect_browser_sources, file_source
-from ..yandex_music import OAUTH_URL, extract_access_token
+from ..yandex_music import YandexMusicError, extract_access_token
+from ..yandex_music_token import capture_token
 
 __all__ = [
     "TokenDialog",
@@ -72,30 +74,48 @@ class TokenDialog(QDialog):
 class YandexMusicTokenDialog(QDialog):
     """Получение токена Яндекс.Музыки.
 
-    Приложение открывает страницу входа Яндекса в браузере. Владелец входит
-    и копирует адрес страницы, на которую его перекинуло: токен лежит в её
-    хвосте. Приложение достаёт токен и убирает его в системное хранилище.
+    Приложение ловит токен само: открывает браузер со страницей входа
+    Яндекса, владелец входит в аккаунт, а приложение смотрит адрес страницы
+    и вырезает из него токен — так же, как это делает скрипт владельца.
+
+    Ручной вставкой тоже можно: поле принимает и готовый токен, и ссылку
+    после входа.
     """
+
+    #: Токен пойман в браузере.
+    token_captured = Signal(str)
+    #: Ловля токена не удалась.
+    capture_failed = Signal(str)
+    #: Статус ловли токена.
+    status_changed = Signal(str)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setWindowTitle("Токен Яндекс.Музыки")
         self.setModal(True)
+        self._token = ""
 
         layout = QVBoxLayout(self)
         hint = QLabel(
-            "Нажмите «Открыть страницу входа», войдите в Яндекс и разрешите доступ. "
-            "Потом скопируйте адрес страницы, на которую вы попали, и вставьте его "
-            "в поле ниже: приложение само достанет из него токен. "
+            "Нажмите «Получить токен в браузере»: откроется страница входа "
+            "Яндекса. Войдите в аккаунт и разрешите доступ — приложение само "
+            "поймает адрес страницы и вырежет из него токен. "
             "Токен хранится в системном хранилище (keyring), пароль от аккаунта "
             "не нужен."
         )
         hint.setWordWrap(True)
         layout.addWidget(hint)
 
-        self._open_button = QPushButton("Открыть страницу входа", self)
-        self._open_button.clicked.connect(self._open_login_page)
-        layout.addWidget(self._open_button)
+        self._capture_button = QPushButton("Получить токен в браузере", self)
+        self._capture_button.clicked.connect(self._start_capture)
+        layout.addWidget(self._capture_button)
+
+        self._status = QLabel("", self)
+        self._status.setWordWrap(True)
+        layout.addWidget(self._status)
+
+        manual = QLabel("Токен можно вставить и руками:", self)
+        layout.addWidget(manual)
 
         self._field = QLineEdit(self)
         self._field.setPlaceholderText("адрес страницы после входа или сам токен")
@@ -109,13 +129,55 @@ class YandexMusicTokenDialog(QDialog):
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
 
+        self.token_captured.connect(self._on_captured)
+        self.capture_failed.connect(self._on_failed)
+        self.status_changed.connect(self._on_status)
+
     def token(self) -> str:
-        """Токен из вставленного: ссылка после входа или сам токен."""
+        """Токен: пойманный в браузере или вставленный руками."""
+        if self._token:
+            return self._token
         return extract_access_token(self._field.text())
 
-    def _open_login_page(self) -> None:
-        """Открыть страницу входа Яндекса в браузере."""
-        QDesktopServices.openUrl(QUrl(OAUTH_URL))
+    # -- получение токена ---------------------------------------------------
+
+    def _start_capture(self) -> None:
+        """Открыть браузер и поймать токен — в отдельном потоке.
+
+        Ожидание входа занимает минуты, а окно должно оставаться живым.
+        """
+        self._capture_button.setEnabled(False)
+        self._status.setText("Открываю браузер…")
+        worker = threading.Thread(target=self._capture, daemon=True)
+        worker.start()
+
+    def _capture(self) -> None:
+        """Рабочий поток: браузер открыт, ждём входа."""
+        try:
+            token = capture_token(on_status=self.status_changed.emit)
+        except YandexMusicError as exc:
+            self.capture_failed.emit(str(exc))
+            return
+        self.token_captured.emit(token)
+
+    def _on_captured(self, token: str) -> None:
+        """Токен пойман: показываем его и закрываем диалог."""
+        self._token = token
+        self._status.setText("Токен получен")
+        self.accept()
+
+    def _on_failed(self, message: str) -> None:
+        """Ловля не удалась: говорим об этом и разрешаем вставить токен руками."""
+        self._capture_button.setEnabled(True)
+        self._status.setText(f"Токен не получен: {message}. Вставьте его руками.")
+
+    def _set_status(self, text: str) -> None:
+        """Статус ловли токена (вызывается из рабочего потока)."""
+        self.status_changed.emit(text)
+
+    def _on_status(self, text: str) -> None:
+        """Показать статус ловли токена."""
+        self._status.setText(text)
 
 
 def choose_directory(parent: QWidget | None, current: str) -> str | None:

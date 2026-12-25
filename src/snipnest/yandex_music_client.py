@@ -133,6 +133,17 @@ class YandexMusicClient:
             return lossless
         return self._mp3_source(track)
 
+    def download_options(self, track_id: str) -> list[dict[str, Any]]:
+        """Варианты файла трека: кодеки, битрейты и ссылки.
+
+        Отрывок (preview) — это не трек: без полного доступа Яндекс отдаёт
+        только его.
+        """
+        options = self._get(f"/tracks/{track_id}/download-info")
+        if not isinstance(options, list):
+            return []
+        return [item for item in options if isinstance(item, dict)]
+
     def _lossless_source(self, track: TrackInfo) -> AudioSource | None:
         """Lossless-поток, если он есть. None — мастера у трека нет."""
         import time
@@ -169,14 +180,12 @@ class YandexMusicClient:
 
     def _mp3_source(self, track: TrackInfo) -> AudioSource:
         """Открытый mp3: лучший из доступных."""
-        options = self._get(f"/tracks/{track.track_id}/download-info")
-        if not isinstance(options, list):
-            options = []
-        usable = [item for item in options if isinstance(item, dict) and not item.get("preview")]
+        options = self.download_options(track.track_id)
+        usable = [item for item in options if not item.get("preview")]
         if not usable:
             raise YandexMusicError(
-                "Яндекс отдаёт для этого трека только 30-секундный отрывок. "
-                "Нужен аккаунт с подпиской Плюс."
+                "Яндекс отдал для этого трека только 30-секундный отрывок: "
+                "токен не даёт доступа к полному файлу (нужна подписка Плюс)"
             )
         best = max(usable, key=lambda item: int(item.get("bitrateInKbps") or 0))
         info_url = str(best.get("downloadInfoUrl") or "")

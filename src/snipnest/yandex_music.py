@@ -200,8 +200,9 @@ class Transport(Protocol):
 class UrllibTransport:
     """Ходьба в сеть через стандартную библиотеку."""
 
-    #: Таймаут запроса, секунды.
-    timeout = 30
+    def __init__(self, timeout: float = 30.0) -> None:
+        """Таймаут запроса, секунды."""
+        self.timeout = timeout
 
     def request(
         self,
@@ -312,7 +313,8 @@ def extract_access_token(text: str) -> str:
     """Достать токен из того, что вставил владелец.
 
     Вставить можно и готовый токен, и ссылку, которой Яндекс закончил вход:
-    токен лежит в её хвосте (``#access_token=...&token_type=bearer``).
+    токен лежит в её хвосте (``#access_token=...&token_type=bearer``). Строка
+    вида ``TOKEN: y0_...`` — тоже: метка отбрасывается.
     Пустая строка — токена в тексте нет.
     """
     trimmed = text.strip()
@@ -321,7 +323,14 @@ def extract_access_token(text: str) -> str:
     if "access_token=" in trimmed:
         tail = trimmed.split("access_token=", 1)[1]
         return tail.split("&", 1)[0].split("#", 1)[0].strip()
-    return trimmed.split()[0] if trimmed.split() else ""
+    for line in trimmed.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if ":" in line and line.split(":", 1)[0].strip().upper() == "TOKEN":
+            return line.split(":", 1)[1].strip()
+        return line.split()[0] if line.split() else ""
+    return ""
 
 
 def lossless_sign(timestamp: int, track_id: str) -> str:

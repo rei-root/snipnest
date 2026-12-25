@@ -65,7 +65,36 @@ hiddenimports = [
     "Crypto",
     "Crypto.Cipher",
     "Crypto.Cipher.AES",
+    # selenium: браузер выбирается по имени в __getattr__, Analysis такого
+    # импорта не видит.
+    "selenium.webdriver.chrome.webdriver",
+    "selenium.webdriver.chrome.service",
+    "selenium.webdriver.chrome.options",
+    "selenium.webdriver.common.selenium_manager",
+    "selenium.webdriver.remote.webdriver",
 ]
+
+# Selenium Manager — программа, которой selenium ищет и качает драйвер
+# браузера. В бандле она обязана лежать рядом с пакетом selenium, иначе
+# браузер не запустится. Анонимную статистику приложение выключает само:
+# обёртка с --avoid-stats пишется при запуске (см. yandex_music_token).
+binaries = []
+try:
+    import selenium
+
+    _manager = (
+        Path(selenium.__file__).parent
+        / "webdriver"
+        / "common"
+        / "linux-x86_64"
+        / "selenium-manager"
+    )
+    if _manager.is_file():
+        binaries.append((str(_manager), "selenium/webdriver/common/linux-x86_64"))
+    else:
+        print("ПРЕДУПРЕЖДЕНИЕ: нет selenium-manager — браузер для токена не запустится")
+except ImportError:
+    print("ПРЕДУПРЕЖДЕНИЕ: selenium не установлен — токен придётся вставлять руками")
 
 # Модули Qt, которыми приложение не пользуется: без них бандл меньше
 # на десятки мегабайт.
@@ -102,7 +131,7 @@ excludes = [
 analysis = Analysis(
     [str(ENTRY)],
     pathex=[str(SRC)],
-    binaries=[],
+    binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
     hookspath=[],
