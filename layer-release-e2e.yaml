@@ -1,0 +1,25 @@
+- id: T-release-026-check-passes
+  layer: e2e
+  covers:
+  - R3
+  - AC1
+  file: tests/e2e/test_release_scenario.py
+  fn: test_проверка_релиза_проходит
+- id: T-release-026-trigger
+  layer: e2e
+  covers:
+  - R4
+  file: tests/e2e/test_release_e2e.py
+  fn: test_сборка_релиза_запускается_по_тегу
+- id: T-release-026-assets
+  layer: e2e
+  covers:
+  - R3
+  file: tests/e2e/test_release_e2e.py
+  fn: test_в_релизе_есть_установщик_образ_и_пакет
+- id: T-release-026-text
+  layer: e2e
+  covers:
+  - R3
+  file: tests/e2e/test_release_e2e.py
+  fn: test_текст_релиза_рассказывает_про_графический_установщик

@@ -7,8 +7,8 @@
   а контрольные суммы посчитаны по скачанному файлу;
 * AC1 — критерии приёмки: пять компонентов стоят на актуальных релизах.
 
-Суммы сверены с файлами релизов: deno — по архиву v2.9.8, ffmpeg — по сборке
-BtbN от 2026-12-04. Проверка n challenge живёт в tests/unit/test_components_catalog.py.
+Суммы сверены с файлами релизов: deno — по архиву v2.9.10, ffmpeg — по сборке
+BtbN от 2026-12-24. Проверка n challenge живёт в tests/unit/test_components_catalog.py.
 """
 
 from __future__ import annotations
@@ -18,24 +18,24 @@ import re
 from snipnest.components.catalog import COMPONENTS, component_by_id
 
 #: Закреплённые версии пакетов: они стоят на актуальных релизах PyPI.
-#: gallery-dl обновлён в задаче 024; yt-dlp и yt-dlp-ejs уже стояли на последних.
+#: Все пять компонентов обновлены в задаче 026 (релиз 0.2.6).
 PIP_PACKAGES = {
-    "gallery-dl": "gallery-dl==1.32.22",
-    "yt-dlp": "yt-dlp==2026.11.23",
-    "yt-dlp-ejs": "yt-dlp-ejs==0.8.0",
+    "gallery-dl": "gallery-dl==1.32.23",
+    "yt-dlp": "yt-dlp==2026.12.12",
+    "yt-dlp-ejs": "yt-dlp-ejs==0.9.0",
 }
 
 #: Бинарные компоненты: адрес релиза и контрольная сумма скачанного файла.
 ARCHIVE_RELEASES = {
     "deno": (
-        "https://github.com/denoland/deno/releases/download/v2.9.8/"
+        "https://github.com/denoland/deno/releases/download/v2.9.10/"
         "deno-x86_64-unknown-linux-gnu.zip",
-        "e890975bc2549807bbcc0b584ffafda72cc7c93349dd99c80483dd784f6c4609",
+        "8ce63c0f2940d01c56d01c24669876398f2308ace98791f0648e882e09cb2b63",
     ),
     "ffmpeg": (
         "https://github.com/BtbN/FFmpeg-Builds/releases/download/"
-        "autobuild-2026-12-04-12-45/ffmpeg-N-129501-g48f73e9288-linux64-gpl.tar.xz",
-        "0907430ea01f1f18dfda073c2c8aef8b43899828ecae9795324a8a97a4ee11bb",
+        "autobuild-2026-12-24-14-01/ffmpeg-N-130659-g2e805fa820-linux64-gpl.tar.xz",
+        "dbd32e923aa6ff0b811efe31cf69afbf70b17ab41cf2586a4a422059a24b566d",
     ),
 }
 

@@ -52,7 +52,8 @@ mkdir -p "$DIST"
 OUTPUT="$DIST/$APPIMAGE_NAME"
 rm -f "$OUTPUT"
 log "Собираю AppImage"
-"$APPIMAGETOOL_RUN" --no-appstream "$APPDIR" "$OUTPUT" >/dev/null
+# Архитектура образа задаётся явно: сборка только для amd64.
+ARCH=x86_64 "$APPIMAGETOOL_RUN" --no-appstream "$APPDIR" "$OUTPUT" >/dev/null
 chmod +x "$OUTPUT"
 
 log "Готово: $OUTPUT"

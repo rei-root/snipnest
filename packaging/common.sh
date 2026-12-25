@@ -113,6 +113,10 @@ build_pyinstaller() {
         --distpath "$distpath" \
         --workpath "$BUILD/pyinstaller-$layout" \
         --noconfirm --clean >/dev/null)
+    # selenium-manager для arm64 в сборке не нужен: артефакты собираются
+    # только для amd64, а appimagetool не может выбрать архитектуру, когда
+    # в AppDir лежат файлы для двух.
+    rm -rf "$distpath/snipnest/_internal/selenium/webdriver/common/linux-arm64"
 }
 
 #: Поставить иконки в каталог иконок (для .deb и AppImage).

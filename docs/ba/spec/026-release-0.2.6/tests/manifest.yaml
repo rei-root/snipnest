@@ -1,0 +1,131 @@
+tests:
+- id: T-release-026-version
+  layer: unit
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/unit/test_packaging_scope.py
+  fn: test_версия_приложения_соответствует_выпуску
+- id: T-release-026-pip-versions
+  layer: unit
+  covers:
+  - R3
+  - AC1
+  file: tests/unit/test_components_versions.py
+  fn: test_закреплены_актуальные_версии_пакетов
+- id: T-release-026-archive-releases
+  layer: unit
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/unit/test_components_versions.py
+  fn: test_закреплены_актуальные_релизы_архивов
+- id: T-release-026-checksums
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_components_versions.py
+  fn: test_контрольные_суммы_заданы_верно
+- id: T-release-026-deb-name
+  layer: integration
+  covers:
+  - R3
+  file: tests/integration/test_release_version.py
+  fn: test_версия_в_имени_пакета
+- id: T-release-026-image-name
+  layer: integration
+  covers:
+  - R3
+  file: tests/integration/test_release_version.py
+  fn: test_версия_в_имени_образа
+- id: T-release-026-release-url
+  layer: integration
+  covers:
+  - R3
+  - R4
+  file: tests/integration/test_release_version.py
+  fn: test_адрес_релиза_ведёт_на_тег_версии
+- id: T-release-026-installer-info
+  layer: integration
+  covers:
+  - R3
+  - R4
+  file: tests/integration/test_release_version.py
+  fn: test_сборщик_установщика_кладёт_версию_и_адрес_релиза
+- id: T-release-026-deb-from-version
+  layer: integration
+  covers:
+  - R3
+  file: tests/integration/test_release_build.py
+  fn: test_имя_пакета_собрано_из_версии
+- id: T-release-026-image-from-version
+  layer: integration
+  covers:
+  - R3
+  file: tests/integration/test_release_build.py
+  fn: test_имя_образа_собрано_из_версии
+- id: T-release-026-url-from-version
+  layer: integration
+  covers:
+  - R3
+  - R4
+  file: tests/integration/test_release_build.py
+  fn: test_адрес_релиза_ведёт_на_тег_версии
+- id: T-release-026-check-passes
+  layer: e2e
+  covers:
+  - R3
+  - AC1
+  file: tests/e2e/test_release_scenario.py
+  fn: test_проверка_релиза_проходит
+- id: T-release-026-trigger
+  layer: e2e
+  covers:
+  - R4
+  file: tests/e2e/test_release_e2e.py
+  fn: test_сборка_релиза_запускается_по_тегу
+- id: T-release-026-assets
+  layer: e2e
+  covers:
+  - R3
+  file: tests/e2e/test_release_e2e.py
+  fn: test_в_релизе_есть_установщик_образ_и_пакет
+- id: T-release-026-text
+  layer: e2e
+  covers:
+  - R3
+  file: tests/e2e/test_release_e2e.py
+  fn: test_текст_релиза_рассказывает_про_графический_установщик
+- id: T-release-026-scope-local
+  layer: unit
+  covers:
+  - R2
+  - R5
+  file: tests/unit/test_scope.py
+  fn: test_приложение_локальное_и_однопользовательское
+- id: T-release-026-scope-sources
+  layer: unit
+  covers:
+  - R6
+  file: tests/unit/test_scope.py
+  fn: test_поддерживаются_pinterest_youtube_и_яндекс_музыка
+- id: T-release-026-no-network
+  layer: unit
+  covers:
+  - R5
+  file: tests/unit/test_packaging_scope.py
+  fn: test_приложение_не_ходит_в_сеть_само
+- id: T-release-026-music-feature
+  layer: e2e
+  covers:
+  - R1
+  file: tests/e2e/test_yandex_music_scenario.py
+  fn: test_трек_ложится_прямо_в_папку_музыки
+- id: T-release-026-pipeline-owner
+  layer: e2e
+  covers:
+  - R2
+  file: tests/e2e/test_release_e2e.py
+  fn: test_в_релизе_есть_установщик_образ_и_пакет

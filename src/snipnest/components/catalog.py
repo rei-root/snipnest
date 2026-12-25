@@ -50,7 +50,7 @@ GALLERY_DL = ComponentSpec(
     kind=ComponentKind.PIP,
     binary="gallery-dl",
     module="gallery_dl",
-    packages=("gallery-dl==1.32.22",),
+    packages=("gallery-dl==1.32.23",),
     size_hint=16 * 1024 * 1024,
 )
 
@@ -61,9 +61,8 @@ YT_DLP = ComponentSpec(
     kind=ComponentKind.PIP,
     binary="yt-dlp",
     module="yt_dlp",
-    # 2026.11.23 — первая версия, где решён n challenge: на прежней YouTube
-    # отдаёт ролику только картинки, и видео не скачивается вовсе.
-    packages=("yt-dlp==2026.11.23",),
+    # 2026.12.12 — версия на момент релиза 0.2.6.
+    packages=("yt-dlp==2026.12.12",),
     size_hint=4 * 1024 * 1024,
     extra_paths=("yt-dlp-ejs",),
 )
@@ -74,7 +73,7 @@ YT_DLP_EJS = ComponentSpec(
     description="Скрипты задачи YouTube: полный набор форматов",
     kind=ComponentKind.PIP,
     module="yt_dlp_ejs",
-    packages=("yt-dlp-ejs==0.8.0",),
+    packages=("yt-dlp-ejs==0.9.0",),
     size_hint=1024 * 1024,
 )
 
@@ -85,10 +84,10 @@ DENO = ComponentSpec(
     kind=ComponentKind.ARCHIVE,
     binary="deno",
     url=(
-        "https://github.com/denoland/deno/releases/download/v2.9.8/"
+        "https://github.com/denoland/deno/releases/download/v2.9.10/"
         "deno-x86_64-unknown-linux-gnu.zip"
     ),
-    sha256="e890975bc2549807bbcc0b584ffafda72cc7c93349dd99c80483dd784f6c4609",
+    sha256="8ce63c0f2940d01c56d01c24669876398f2308ace98791f0648e882e09cb2b63",
     size_hint=42 * 1024 * 1024,
 )
 
@@ -100,9 +99,9 @@ FFMPEG = ComponentSpec(
     binary="ffmpeg",
     url=(
         "https://github.com/BtbN/FFmpeg-Builds/releases/download/"
-        "autobuild-2026-12-04-12-45/ffmpeg-N-129501-g48f73e9288-linux64-gpl.tar.xz"
+        "autobuild-2026-12-24-14-01/ffmpeg-N-130659-g2e805fa820-linux64-gpl.tar.xz"
     ),
-    sha256="0907430ea01f1f18dfda073c2c8aef8b43899828ecae9795324a8a97a4ee11bb",
+    sha256="dbd32e923aa6ff0b811efe31cf69afbf70b17ab41cf2586a4a422059a24b566d",
     size_hint=62 * 1024 * 1024,
     # ffprobe нужен yt-dlp для сведений о потоках; ffplay (плеер) не нужен.
     companions=("ffprobe",),

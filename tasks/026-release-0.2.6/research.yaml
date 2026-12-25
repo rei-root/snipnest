@@ -1,0 +1,101 @@
+entries:
+- id: SRC-R1
+  phase: интервью
+  kind: api
+  title: Актуальные версии компонентов на момент релиза 0.2.6
+  findings: 'Что обновлено в мастере компонентов для релиза 0.2.6: 1) gallery-dl 1.32.22
+    → 1.32.23 (PyPI). 2) yt-dlp 2026.11.23 → 2026.12.12 (PyPI) — версия, где решён
+    n challenge на YouTube. 3) yt-dlp-ejs 0.8.0 → 0.9.0 (PyPI) — скрипты задачи, версия
+    должна совпадать с yt-dlp. 4) deno v2.9.8 → v2.9.10 (релиз denoland/deno), файл
+    deno-x86_64-unknown-linux-gnu.zip, контрольная сумма 8ce63c0f2940d01c56d01c24669876398f2308ace98791f0648e882e09cb2b63.
+    5) ffmpeg: autobuild-2026-12-04-12-45 → autobuild-2026-12-24-14-01, файл ffmpeg-N-130659-g2e805fa820-linux64-gpl.tar.xz,
+    контрольная сумма dbd32e923aa6ff0b811efe31cf69afbf70b17ab41cf2586a4a422059a24b566d.
+    6) Суммы взяты из GitHub API (поле digest ассета) и подтверждены сборкой: установщик
+    компонентов сверяет сумму скачанного файла и отказывается ставить файл с другой.'
+  url: https://pypi.org/simple/yt-dlp/
+  version: gallery-dl 1.32.23, yt-dlp 2026.12.12, yt-dlp-ejs 0.9.0, deno 2.9.10, ffmpeg
+    autobuild-2026-12-24-14-01
+  currency_evidence: 'Версии взяты у первоисточников в сессии релиза: PyPI JSON API
+    (pypi.org/pypi/<пакет>/json) — gallery-dl 1.32.23, yt-dlp 2026.12.12, yt-dlp-ejs
+    0.9.0; GitHub API: denoland/deno — релиз v2.9.10 (файл deno-x86_64-unknown-linux-gnu.zip,
+    digest sha256:8ce63c0f…); BtbN/FFmpeg-Builds — autobuild-2026-12-24-14-01 (файл
+    ffmpeg-N-130659-g2e805fa820-linux64-gpl.tar.xz, digest sha256:dbd32e92…). Сборка
+    артефактов скачивает эти файлы и сверяет суммы — несовпадение останавливает сборку.'
+  topics:
+  - 'gallery-dl: версия на PyPI'
+  - 'yt-dlp: версия на PyPI'
+  - 'yt-dlp-ejs: версия на PyPI'
+  - 'deno: релиз и файл для linux-x86_64'
+  - 'ffmpeg: автосборка BtbN и файл linux64-gpl'
+  deprecated_apis: []
+  applies_to:
+  - package: gallery-dl
+    version: 1.32.23
+  - package: yt-dlp
+    version: 2026.12.12
+  - package: yt-dlp-ejs
+    version: 0.9.0
+  - package: deno
+    version: 2.9.10
+  - package: ffmpeg
+    version: autobuild-2026-12-24-14-01
+  recorded_at: '2026-12-25T11:35:11+00:00'
+- id: SRC-R2
+  phase: интервью
+  kind: api
+  title: 'Публикация релиза: тег, конвейер CI и состав релиза'
+  findings: 'Публикация устроена так: 1) Конвейер запускается по тегу вида v0.2.6
+    (push: tags: v*) — и вручную (workflow_dispatch). 2) Он ставит зависимости, гоняет
+    линтер, типы, тесты и оракул, затем собирает три артефакта (make dist-installer,
+    dist-appimage, dist-deb) и проверяет их (make check-dist). 3) В Releases попадают:
+    snipnest-installer-linux-amd64.bin, образ AppImage, пакет .deb и SHA256SUMS. Старые
+    файлы релиза удаляются — в релизе остаётся ровно то, что собрано сейчас. 4) Значит
+    порядок такой: изменения в main, тег v0.2.6 на main, push тега — и релиз собирается
+    и публикуется сам.'
+  url: https://github.com/rei-root/snipnest/blob/main/.github/workflows/release.yml
+  version: конвейер в main на 2026-12-25
+  currency_evidence: 'Файл .github/workflows/release.yml прочитан в этой сессии: сборка
+    запускается по тегу «v*», собирает установщик, AppImage и пакет .deb, сверяет
+    артефакты (make check-dist), считает SHA256SUMS и выкладывает файлы в Releases
+    (softprops/action-gh-release).'
+  topics:
+  - по какому тегу запускается публикация
+  - что попадает в релиз
+  - как проверяются артефакты перед публикацией
+  - что делает конвейер с устаревшими файлами релиза
+  deprecated_apis: []
+  applies_to:
+  - package: snipnest release workflow
+    version: main@2026-12-25
+  recorded_at: '2026-12-25T11:35:11+00:00'
+- id: SRC-R3
+  phase: код
+  kind: api
+  title: 'Сборка релиза: make dist и проверка артефактов'
+  findings: 'Как собирается и проверяется релиз: 1) make dist = dist-installer (бинарник
+    установщика на PyInstaller), dist-appimage (образ) и dist-deb (пакет). Каждая
+    цель собирает своё, имена артефактов вычисляются из версии пакета. 2) make check-dist
+    проверяет собранные файлы: наличие установщика, образа и пакета, имена с версией,
+    что пакет и образ запускаются, и что в пакете лежат все пять компонентов. 3) Компоненты
+    внутри пакета ставит установщик компонентов: он скачивает файл и сверяет его sha256
+    с каталогом. Несовпадение суммы останавливает сборку — значит, сумма в каталоге
+    настоящая. 4) Образ собирается appimagetool, которому нужна архитектура: в бандле
+    selenium лежит selenium-manager для arm64, и без ARCH=x86_64 сборщик не может
+    выбрать архитектуру. Лишний каталог удаляется при сборке, а архитектура задаётся
+    явно.'
+  url: https://github.com/rei-root/snipnest/blob/main/Makefile
+  version: Makefile и bin/check-dist.sh в main на 2026-12-25
+  currency_evidence: Файлы Makefile, packaging/build-deb.sh, packaging/build-appimage.sh,
+    packaging/build-installer.sh и bin/check-dist.sh прочитаны в этой сессии; сборка
+    всех трёх артефактов выполнена локально, проверка bin/check-dist.sh и bin/check-release-version.sh
+    — зелёные.
+  topics:
+  - 'make dist: установщик, AppImage и пакет .deb'
+  - 'make check-dist: что проверяется в собранных артефактах'
+  - 'сборка компонентов внутри пакета: сверка контрольных сумм'
+  - 'архитектура образа: ARCH=x86_64 для appimagetool'
+  deprecated_apis: []
+  applies_to:
+  - package: snipnest release build
+    version: main@2026-12-25
+  recorded_at: '2026-12-25T11:38:15+00:00'
