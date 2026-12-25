@@ -1,5 +1,6 @@
 {
   "context": {
+    "last_layer": "unit",
     "research_ids": [
       "SRC-R1",
       "SRC-R2"
