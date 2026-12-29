@@ -69,7 +69,7 @@ YT_DLP = ComponentSpec(
     kind=ComponentKind.PIP,
     binary="yt-dlp",
     module="yt_dlp",
-    # 2026.12.12 — версия на момент релиза 0.2.6.
+    # 2026.12.12 — версия на момент релиза 0.2.7.
     packages=("yt-dlp==2026.12.12",),
     size_hint=4 * 1024 * 1024,
     extra_paths=("yt-dlp-ejs",),

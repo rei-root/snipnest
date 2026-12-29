@@ -18,7 +18,7 @@ import re
 from snipnest.components.catalog import COMPONENTS, component_by_id
 
 #: Закреплённые версии пакетов: они стоят на актуальных релизах PyPI.
-#: Все пять компонентов обновлены в задаче 026 (релиз 0.2.6).
+#: Компоненты обновлены в задаче 026; SPAN и waifu2x добавлены в задаче 027 (релиз 0.2.7).
 PIP_PACKAGES = {
     "gallery-dl": "gallery-dl==1.32.23",
     "yt-dlp": "yt-dlp==2026.12.12",

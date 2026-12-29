@@ -1,0 +1,67 @@
+entries:
+- id: SRC-I1
+  phase: интервью
+  kind: capabilities
+  title: 'Сборка установщиков Snipnest: один файл, образ AppImage и пакет .deb'
+  findings: 'Все три установщика собираются из одного и того же исходника, и версия
+    в них приходит из пакета: править её надо в одном месте. Сборщик обращается в
+    сеть за переносимым Python и за appimagetool, поэтому перед сборкой файлы лучше
+    положить на место заранее. Бинарник установщика несёт внутри сведения о сборке
+    — версию и адрес релиза, — и оракул релиза проверяет именно их.'
+  url: https://pyinstaller.org/en/stable/
+  version: PyInstaller из dev-зависимостей проекта; appimagetool — continuous
+  currency_evidence: 'способы сборки взяты из packaging/common.sh проекта: переносимый
+    Python 3.12.16 (astral-sh/python-build-standalone, сборка 20261201) и appimagetool
+    continuous; обе версии доступны для загрузки (проверено 2026-12-29)'
+  topics:
+  - 'build-onefile.sh: один исполняемый файл dist/snipnest (PyInstaller onefile +
+    переносимый Python внутри)'
+  - 'build-installer.sh: бинарник установщика со сведениями о сборке (installer-build-info.json)
+    внутри'
+  - 'build-appimage.sh: образ AppImage с тем же приложением внутри'
+  - 'build-deb.sh: пакет .deb с лаунчером и компонентами'
+  - 'общее: версия берётся из пакета (src/snipnest/__init__.py), имена артефактов
+    и адрес релиза вычисляются в packaging/common.sh'
+  deprecated_apis: []
+  applies_to: []
+  capabilities:
+  - id: C-1
+    name: Пересборка бинарника установщика с новой версией
+    decision: нужно
+    rationale: Владелец попросил полностью обновить все установщики под новую версию;
+      оракул релиза проверяет версию и адрес релиза внутри установщика.
+  - id: C-2
+    name: Пересборка образа AppImage с новой версией
+    decision: нужно
+    rationale: Имя образа содержит версию, и без пересборки оно называло бы прежнюю.
+  - id: C-3
+    name: Пересборка пакета .deb с новой версией
+    decision: нужно
+    rationale: Имя пакета содержит версию, и README велит ставить именно его.
+  - id: C-4
+    name: Публикация релиза на GitHub
+    decision: не_нужно
+    rationale: 'Владелец в этом релизе разрешения на публикацию не давал: просили
+      только обновить установщики под новую версию.'
+  recorded_at: '2026-12-29T10:33:35+00:00'
+- id: SRC-K1
+  phase: код
+  kind: api
+  title: 'PyInstaller: сборка одного файла и сведения о сборке внутри установщика'
+  findings: 'Сведения о сборке кладутся внутрь установщика отдельным файлом installer-build-info.json:
+    версия, минимальная glibc и адрес релиза. Оракул релиза читает их из бандла готового
+    артефакта — значит, сборку установщика надо делать после того, как версия в пакете
+    обновлена, иначе внутри окажется прежняя. Переносимый Python в установщик не входит:
+    он нужен только приложению.'
+  url: https://pyinstaller.org/en/stable/spec-files.html
+  version: PyInstaller из dev-зависимостей проекта
+  currency_evidence: спецификация сборки — packaging/snipnest.spec проекта; ключи
+    SNIPNEST_LAYOUT, SNIPNEST_ENTRY, SNIPNEST_NAME, SNIPNEST_INSTALLER и SNIPNEST_BUILD_INFO
+    прочитаны в ней (проверено 2026-12-29)
+  topics:
+  - 'onefile: один исполняемый файл, модули в PYZ, данные в datas'
+  - 'SNIPNEST_BUILD_INFO: файл installer-build-info.json кладётся внутрь установщика'
+  - 'SNIPNEST_INSTALLER=1: сборка без переносимого Python — установщику он не нужен'
+  deprecated_apis: []
+  applies_to: []
+  recorded_at: '2026-12-29T10:38:06+00:00'

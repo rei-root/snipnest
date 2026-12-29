@@ -1,0 +1,82 @@
+tests:
+- id: T-release-029-version
+  layer: unit
+  covers:
+  - R1
+  - R3
+  - R5
+  - AC1
+  file: tests/unit/test_packaging_scope.py
+  fn: test_версия_приложения_соответствует_выпуску
+- id: T-release-029-pip-versions
+  layer: unit
+  covers:
+  - R6
+  file: tests/unit/test_components_versions.py
+  fn: test_закреплены_актуальные_версии_пакетов
+- id: T-release-029-archive-releases
+  layer: unit
+  covers:
+  - R6
+  file: tests/unit/test_components_versions.py
+  fn: test_закреплены_актуальные_релизы_архивов
+- id: T-release-029-checksums
+  layer: unit
+  covers:
+  - R6
+  file: tests/unit/test_components_versions.py
+  fn: test_контрольные_суммы_заданы_верно
+- id: T-release-029-deb-name
+  layer: integration
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/integration/test_release_version.py
+  fn: test_версия_в_имени_пакета
+- id: T-release-029-image-name
+  layer: integration
+  covers:
+  - R3
+  - R4
+  - AC1
+  file: tests/integration/test_release_version.py
+  fn: test_версия_в_имени_образа
+- id: T-release-029-release-url
+  layer: integration
+  covers:
+  - R4
+  file: tests/integration/test_release_version.py
+  fn: test_адрес_релиза_ведёт_на_тег_версии
+- id: T-release-029-installer-info
+  layer: integration
+  covers:
+  - R4
+  file: tests/integration/test_release_version.py
+  fn: test_сборщик_установщика_кладёт_версию_и_адрес_релиза
+- id: T-release-029-deb-from-version
+  layer: integration
+  covers:
+  - R4
+  file: tests/integration/test_release_build.py
+  fn: test_имя_пакета_собрано_из_версии
+- id: T-release-029-image-from-version
+  layer: integration
+  covers:
+  - R4
+  file: tests/integration/test_release_build.py
+  fn: test_имя_образа_собрано_из_версии
+- id: T-release-029-url-from-version
+  layer: integration
+  covers:
+  - R4
+  file: tests/integration/test_release_build.py
+  fn: test_адрес_релиза_ведёт_на_тег_версии
+- id: T-release-029-check-passes
+  layer: e2e
+  covers:
+  - R2
+  - R3
+  - AC1
+  file: tests/e2e/test_release_scenario.py
+  fn: test_проверка_релиза_проходит
