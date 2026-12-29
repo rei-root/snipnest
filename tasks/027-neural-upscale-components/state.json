@@ -2,7 +2,9 @@
   "context": {
     "last_layer": "e2e",
     "research_ids": [
-      "SRC-I1"
+      "SRC-I1",
+      "SRC-K1",
+      "SRC-K2"
     ]
   },
   "current_actor": "тестописатель",
