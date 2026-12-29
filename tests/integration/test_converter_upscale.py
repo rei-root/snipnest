@@ -88,7 +88,11 @@ def test_движок_увеличивает_фото(tmp_path: Path, engine: Pa
 
 
 def test_прогресс_движка_доходит_до_интерфейса(tmp_path: Path, engine: Path) -> None:
-    """R5: проценты из вывода движка становятся прогрессом."""
+    """R5: проценты из вывода движка становятся прогрессом.
+
+    Первым идёт событие без процентов — «идёт»: движок не всегда печатает
+    проценты, и строка не должна выглядеть пустой.
+    """
     source = _photo(tmp_path)
     events: list[ConversionEvent] = []
 
@@ -98,7 +102,7 @@ def test_прогресс_движка_доходит_до_интерфейса(
     )
 
     percents = [event.percent for event in events if event.kind is ConversionEventKind.PROGRESS]
-    assert percents == [50.0]
+    assert percents == [None, 50.0]
 
 
 def test_прозрачность_сохраняется(tmp_path: Path, engine: Path) -> None:
@@ -236,3 +240,23 @@ def test_нейросеть_не_берёт_видео(tmp_path: Path, engine: P
 
     assert not outcome.ok
     assert "фото" in outcome.error
+
+
+def test_нейросеть_не_берёт_анимированный_gif(tmp_path: Path, engine: Path) -> None:
+    """R4: GIF переводит ffmpeg, иначе анимация пропала бы."""
+    target = target_by_id("webp")
+    assert target is not None
+    plan = ConversionPlan(
+        source=tmp_path / "anim.gif",
+        source_kind=MediaKind.IMAGE,
+        target=target,
+        options=ConversionOptions(scale=ScaleSpec(mode="factor", factor=2.0, engine="span")),
+        output=tmp_path / "anim_out.webp",
+        width=320,
+        height=240,
+    )
+
+    outcome = ConversionRunner().run("job-1", plan)
+
+    assert not outcome.ok
+    assert "GIF" in outcome.error

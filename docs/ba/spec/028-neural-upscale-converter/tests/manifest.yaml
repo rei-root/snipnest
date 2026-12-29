@@ -210,3 +210,10 @@ tests:
   - R3
   file: tests/unit/test_converter_settings.py
   fn: test_движок_увеличения_по_умолчанию_обычный
+- id: T-028-не-берёт-gif
+  layer: integration
+  covers:
+  - R4
+  - R6
+  file: tests/integration/test_converter_upscale.py
+  fn: test_нейросеть_не_берёт_анимированный_gif

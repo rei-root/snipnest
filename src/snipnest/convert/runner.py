@@ -29,7 +29,7 @@ from .images import (
 )
 from .plan import ConversionPlan, uses_ffmpeg
 from .probe import MediaInfo
-from .targets import MediaKind
+from .targets import MediaKind, extension_of
 from .upscale import (
     ENGINE_ERROR_MARKERS,
     PLAIN_ENGINE,
@@ -207,6 +207,13 @@ class ConversionRunner:
             return ConversionOutcome(False, error="неизвестный движок увеличения")
         if plan.source_kind is not MediaKind.IMAGE:
             return ConversionOutcome(False, error="нейросетевое увеличение — только для фото")
+        if extension_of(plan.source) == "gif":
+            # GIF переводит ffmpeg, иначе анимация пропала бы: движок берёт
+            # только первый кадр.
+            return ConversionOutcome(
+                False,
+                error="нейросетевое увеличение — только для фото: GIF переводит ffmpeg",
+            )
         scale = plan.options.scale
         if scale.mode != "factor" or int(scale.factor) not in engine.scales:
             return ConversionOutcome(
@@ -250,6 +257,10 @@ class ConversionRunner:
                     self._emit(
                         ConversionEvent(ConversionEventKind.PROGRESS, job_id, percent=percent),
                     )
+
+            # Движок не всегда печатает проценты (waifu2x молчит) — сразу
+            # говорим, что идёт, чтобы строка не выглядела пустой.
+            self._emit(ConversionEvent(ConversionEventKind.PROGRESS, job_id))
 
             returncode, errors, failure = self._run_process(
                 job_id,

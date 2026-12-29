@@ -1,5 +1,5 @@
 task_id: 028-neural-upscale-converter
-ts: '2026-12-29T07:30:28+00:00'
+ts: '2026-12-29T08:33:26+00:00'
 layer1:
   status: pass
   items:
@@ -66,7 +66,8 @@ pytest_result:
   - tests/unit/test_converter_options.py::test_для_видео_нейросеть_не_доступна
   - tests/unit/test_converter_settings.py::test_движок_увеличения_помнится_между_запусками
   - tests/unit/test_converter_settings.py::test_движок_увеличения_по_умолчанию_обычный
-  stdout_tail: '.................................                                        [100%]
+  - tests/integration/test_converter_upscale.py::test_нейросеть_не_берёт_анимированный_gif
+  stdout_tail: '..................................                                       [100%]
 
     '
 combined: accepted
