@@ -1,7 +1,8 @@
 {
   "context": {
     "research_ids": [
-      "SRC-I1"
+      "SRC-I1",
+      "SRC-K1"
     ]
   },
   "current_actor": "тестописатель",
