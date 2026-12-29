@@ -31,6 +31,7 @@ from ..components.paths import (
     system_components_root,
     user_components_root,
 )
+from ..components.vulkan import vulkan_available, vulkan_missing_message
 
 __all__ = ["ComponentsDialog"]
 
@@ -142,12 +143,22 @@ class ComponentsDialog(QDialog):
             item = QTreeWidgetItem(root)
             item.setText(0, spec.title)
             item.setText(1, self._status_text(spec))
-            item.setToolTip(0, spec.description)
+            item.setToolTip(0, self._tooltip_for(spec))
             item.setData(0, Qt.ItemDataRole.UserRole, spec.id)
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             # Главная галочка отмечает всё сразу: дети отмечены сразу.
             item.setCheckState(0, Qt.CheckState.Checked)
         self._tree.expandAll()
+
+    def _tooltip_for(self, spec: ComponentSpec) -> str:
+        """Подсказка о компоненте: что он делает и чего ему нужно.
+
+        Движку без Vulkan не поехать — и об этом человек должен узнать
+        до установки, а не после неудачной картинки.
+        """
+        if spec.requires_vulkan and not vulkan_available():
+            return f"{spec.description}. {vulkan_missing_message()}."
+        return spec.description
 
     def _default_finder(self, spec: ComponentSpec) -> ComponentLocation | None:
         """Найти компонент в каталогах пользователя и пакета."""

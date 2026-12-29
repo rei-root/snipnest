@@ -115,6 +115,10 @@ def _install_binary(source: Path, target: Path, spec: ComponentSpec) -> Path:
     Копируются только нужные файлы: сам исполняемый файл и его спутники
     (``ffprobe`` рядом с ``ffmpeg``). Остальное содержимое архива — в том
     числе плеер ``ffplay`` на сто восемьдесят мегабайт — не нужно.
+
+    Кроме файлов копируются каталоги моделей (``spec.model_dirs``): ncnn-движкам
+    они нужны рядом с исполняемым файлом, и путь к моделям не должен зависеть
+    от того, куда поставили компонент.
     """
     bin_dir = target / "bin"
     bin_dir.mkdir(parents=True, exist_ok=True)
@@ -123,6 +127,10 @@ def _install_binary(source: Path, target: Path, spec: ComponentSpec) -> Path:
         extra = source.parent / companion
         if extra.is_file():
             shutil.copy2(extra, bin_dir / companion)
+    for model_dir in spec.model_dirs:
+        models = source.parent / model_dir
+        if models.is_dir():
+            shutil.copytree(models, bin_dir / model_dir, dirs_exist_ok=True)
     launcher = bin_dir / spec.binary
     launcher.chmod(0o755)
     return launcher

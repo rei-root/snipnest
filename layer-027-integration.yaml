@@ -1,0 +1,7 @@
+- id: T-027-движок-ставится-с-моделями
+  layer: integration
+  covers:
+  - R3
+  - AC1
+  file: tests/integration/test_components_install.py
+  fn: test_движок_ставится_вместе_с_моделями_и_находится_поиском

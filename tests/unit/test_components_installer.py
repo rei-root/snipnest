@@ -1,4 +1,4 @@
-"""Установка компонентов: pip-пакеты, архивы и проверка контрольной суммы."""
+"""Установка компонентов: pip-пакеты, архивы, модели и контрольная сумма."""
 
 from __future__ import annotations
 
@@ -181,3 +181,66 @@ def test_ошибка_установки_не_оставляет_каталог_
 
     assert not result.ok
     assert not (root / "deno" / "bin" / "deno").exists()
+
+
+def test_установка_копирует_каталоги_моделей_рядом_с_движком(tmp_path) -> None:
+    """R3: ncnn-движку нужны модели — они ставятся рядом с исполняемым файлом.
+
+    Без каталога моделей движок ставится, но работать не может: модель он
+    ищет рядом с собой.
+    """
+    root = tmp_path / "components"
+    archive = tmp_path / "span.zip"
+    with zipfile.ZipFile(archive, "w") as bundle:
+        bundle.writestr("span-ncnn-vulkan/span-ncnn-vulkan", "#!/bin/sh\necho span\n")
+        bundle.writestr("span-ncnn-vulkan/models/spanx4_ch48.param", "params\n")
+        bundle.writestr("span-ncnn-vulkan/models/spanx4_ch48.bin", "weights\n")
+        bundle.writestr("span-ncnn-vulkan/custom_models/other.bin", "лишнее\n")
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    spec = ComponentSpec(
+        id="span-ncnn-vulkan",
+        title="SPAN — увеличение фото",
+        description="Нейросетевое увеличение",
+        kind=ComponentKind.ARCHIVE,
+        binary="span-ncnn-vulkan",
+        url="https://example.invalid/span.zip",
+        sha256=digest,
+        model_dirs=("models",),
+    )
+    installer = ComponentInstaller(user_root=root, downloader=_downloader_of(archive))
+
+    result = installer.install(spec)
+
+    assert result.ok, result.message
+    models = root / "span-ncnn-vulkan" / "bin" / "models"
+    assert (models / "spanx4_ch48.param").is_file()
+    assert (models / "spanx4_ch48.bin").is_file()
+    # Каталоги, не нужные движку, не копируются.
+    assert not (root / "span-ncnn-vulkan" / "bin" / "custom_models").exists()
+
+
+def test_модели_лежат_рядом_с_движком_а_не_в_корне_компонента(tmp_path) -> None:
+    """R3: путь к моделям не зависит от того, куда поставили компонент."""
+    root = tmp_path / "components"
+    archive = tmp_path / "span.zip"
+    with zipfile.ZipFile(archive, "w") as bundle:
+        bundle.writestr("span-ncnn-vulkan/span-ncnn-vulkan", "#!/bin/sh\necho span\n")
+        bundle.writestr("span-ncnn-vulkan/models/spanx4_ch48.param", "params\n")
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    spec = ComponentSpec(
+        id="span-ncnn-vulkan",
+        title="SPAN",
+        description="Нейросетевое увеличение",
+        kind=ComponentKind.ARCHIVE,
+        binary="span-ncnn-vulkan",
+        url="https://example.invalid/span.zip",
+        sha256=digest,
+        model_dirs=("models",),
+    )
+    installer = ComponentInstaller(user_root=root, downloader=_downloader_of(archive))
+
+    installer.install(spec)
+
+    launcher = root / "span-ncnn-vulkan" / "bin" / "span-ncnn-vulkan"
+    assert (launcher.parent / "models").is_dir()
+    assert not (root / "span-ncnn-vulkan" / "models").exists()

@@ -5,7 +5,11 @@ from __future__ import annotations
 from pathlib import Path
 
 from snipnest.components.catalog import ComponentKind, ComponentSpec
-from snipnest.components.finder import find_component, find_component_by_id
+from snipnest.components.finder import (
+    component_model_dirs,
+    find_component,
+    find_component_by_id,
+)
 
 GALLERY_DL = ComponentSpec(
     id="gallery-dl",
@@ -25,6 +29,17 @@ DENO = ComponentSpec(
     binary="deno",
     url="https://example.invalid/deno.zip",
     sha256="0" * 64,
+)
+
+SPAN = ComponentSpec(
+    id="span-ncnn-vulkan",
+    title="SPAN — увеличение фото",
+    description="Нейросетевое увеличение",
+    kind=ComponentKind.ARCHIVE,
+    binary="span-ncnn-vulkan",
+    url="https://example.invalid/span.zip",
+    sha256="0" * 64,
+    model_dirs=("models",),
 )
 
 
@@ -119,3 +134,15 @@ def test_поиск_неизвестного_идентификатора_даё
     )
 
     assert location is None
+
+
+def test_каталоги_моделей_ищутся_рядом_с_движком(tmp_path) -> None:
+    """R3: модели лежат рядом с движком — путь к ним известен заранее."""
+    user_root = tmp_path / "user"
+    launcher = _make_binary_component(user_root, "span-ncnn-vulkan", "span-ncnn-vulkan")
+    location = find_component(SPAN, user_root=user_root, system_root=tmp_path / "system")
+    assert location is not None
+
+    models = component_model_dirs(SPAN, location)
+
+    assert models == [launcher.parent / "models"]

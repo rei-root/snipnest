@@ -27,7 +27,13 @@ class ComponentKind(enum.Enum):
 
 @dataclass(frozen=True)
 class ComponentSpec:
-    """Описание компонента: что это, чем запускается и откуда берётся."""
+    """Описание компонента: что это, чем запускается и откуда берётся.
+
+    ``model_dirs`` — каталоги с моделями, которые ставятся рядом с
+    исполняемым файлом: ncnn-движкам без них нечего обрабатывать.
+    ``requires_vulkan`` — движку нужна общая библиотека Vulkan; без неё
+    он не поедет, и об этом надо говорить прямо.
+    """
 
     id: str
     title: str
@@ -41,6 +47,8 @@ class ComponentSpec:
     size_hint: int = 0
     extra_paths: tuple[str, ...] = ()
     companions: tuple[str, ...] = ()
+    model_dirs: tuple[str, ...] = ()
+    requires_vulkan: bool = False
 
 
 GALLERY_DL = ComponentSpec(
@@ -107,7 +115,50 @@ FFMPEG = ComponentSpec(
     companions=("ffprobe",),
 )
 
-COMPONENTS: tuple[ComponentSpec, ...] = (GALLERY_DL, YT_DLP, YT_DLP_EJS, DENO, FFMPEG)
+SPAN_NCNN = ComponentSpec(
+    id="span-ncnn-vulkan",
+    title="SPAN — увеличение фото",
+    description="Нейросетевое увеличение: восстанавливает мелкие детали",
+    kind=ComponentKind.ARCHIVE,
+    binary="span-ncnn-vulkan",
+    url=(
+        "https://github.com/TNTwise/SPAN-ncnn-vulkan/releases/download/"
+        "20240831-055257/span-ncnn-vulkan-20240831-055257-linux.zip"
+    ),
+    sha256="d30b7bf59a30cad37202ca097c97043a3669f9a616e3572cc06c7adb98af00ce",
+    size_hint=18 * 1024 * 1024,
+    # Модели spanx2_ch48 и spanx4_ch48 лежат в одном каталоге models.
+    model_dirs=("models",),
+    requires_vulkan=True,
+)
+
+WAIFU2X_NCNN = ComponentSpec(
+    id="waifu2x-ncnn-vulkan",
+    title="waifu2x — увеличение иллюстраций",
+    description="Нейросетевое увеличение для аниме и рисунков",
+    kind=ComponentKind.ARCHIVE,
+    binary="waifu2x-ncnn-vulkan",
+    url=(
+        "https://github.com/nihui/waifu2x-ncnn-vulkan/releases/download/"
+        "20250915/waifu2x-ncnn-vulkan-20250915-linux.zip"
+    ),
+    sha256="848e0fba55657d34da90b775b8139e9806dc754798b029f95e106ba8850a731f",
+    size_hint=36 * 1024 * 1024,
+    # Ставим только модель upconv_7_photo: в бенчмарке она лучше cunet,
+    # а остальные каталоги архива движку не нужны.
+    model_dirs=("models-upconv_7_photo",),
+    requires_vulkan=True,
+)
+
+COMPONENTS: tuple[ComponentSpec, ...] = (
+    GALLERY_DL,
+    YT_DLP,
+    YT_DLP_EJS,
+    DENO,
+    FFMPEG,
+    SPAN_NCNN,
+    WAIFU2X_NCNN,
+)
 
 
 def component_by_id(component_id: str) -> ComponentSpec | None:

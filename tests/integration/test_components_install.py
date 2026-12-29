@@ -8,7 +8,7 @@ import zipfile
 from pathlib import Path
 
 from snipnest.components.catalog import ComponentKind, ComponentSpec
-from snipnest.components.finder import find_component
+from snipnest.components.finder import component_model_dirs, find_component
 from snipnest.components.installer import ComponentInstaller
 
 
@@ -65,3 +65,46 @@ def test_установленный_компонент_находится_пои
     assert location is not None
     assert location.source == "user"
     assert location.path.exists()
+
+
+def test_движок_ставится_вместе_с_моделями_и_находится_поиском(tmp_path) -> None:
+    """R3, AC1: ncnn-движок без каталога моделей бесполезен.
+
+    Проверяется на настоящем архиве: движок запускается, а модели лежат
+    рядом с ним, и путь к ним известен без угадывания.
+    """
+    archive = tmp_path / "span.zip"
+    with zipfile.ZipFile(archive, "w") as bundle:
+        bundle.writestr("span-ncnn-vulkan/span-ncnn-vulkan", "#!/bin/sh\necho span 2024\n")
+        bundle.writestr("span-ncnn-vulkan/models/spanx4_ch48.param", "params\n")
+        bundle.writestr("span-ncnn-vulkan/models/spanx4_ch48.bin", "weights\n")
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    spec = ComponentSpec(
+        id="span-ncnn-vulkan",
+        title="SPAN — увеличение фото",
+        description="Нейросетевое увеличение",
+        kind=ComponentKind.ARCHIVE,
+        binary="span-ncnn-vulkan",
+        url="https://example.invalid/span.zip",
+        sha256=digest,
+        model_dirs=("models",),
+    )
+    user_root = tmp_path / "user"
+
+    def download(url: str, target: Path) -> None:
+        target.write_bytes(archive.read_bytes())
+
+    installer = ComponentInstaller(user_root=user_root, downloader=download)
+    result = installer.install(spec)
+    assert result.ok, result.message
+
+    location = find_component(spec, user_root=user_root, system_root=tmp_path / "system")
+    assert location is not None
+    models = component_model_dirs(spec, location)
+    assert models[0].is_dir()
+    assert (models[0] / "spanx4_ch48.param").is_file()
+    completed = subprocess.run(
+        [str(location.path)], capture_output=True, text=True, timeout=10, check=False
+    )
+    assert completed.returncode == 0
+    assert "span" in completed.stdout

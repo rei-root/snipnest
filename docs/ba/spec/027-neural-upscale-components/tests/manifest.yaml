@@ -1,0 +1,129 @@
+tests:
+- id: T-027-состав-каталога
+  layer: unit
+  covers:
+  - R1
+  - R3
+  - AC1
+  file: tests/unit/test_components_catalog.py
+  fn: test_в_каталоге_семь_компонентов
+- id: T-027-состав-каталога-списком
+  layer: unit
+  covers:
+  - R3
+  - AC1
+  file: tests/unit/test_components_catalog.py
+  fn: test_состав_компонентов_согласован_с_ожиданием
+- id: T-027-каталоги-моделей-объявлены
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_components_catalog.py
+  fn: test_у_ncnn_движков_объявлены_каталоги_моделей
+- id: T-027-движки-нуждаются-в-vulkan
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_components_catalog.py
+  fn: test_ncnn_движки_помечены_как_нуждающиеся_в_vulkan
+- id: T-027-без-torch
+  layer: unit
+  covers:
+  - R5
+  file: tests/unit/test_components_catalog.py
+  fn: test_torch_в_компонентах_нет
+- id: T-027-вне-объёма-нет
+  layer: unit
+  covers:
+  - R6
+  file: tests/unit/test_components_catalog.py
+  fn: test_вне_объёма_движков_в_каталоге_нет
+- id: T-027-релизы-закреплены
+  layer: unit
+  covers:
+  - R4
+  - AC1
+  file: tests/unit/test_components_catalog.py
+  fn: test_закреплены_релизы_ncnn_движков
+- id: T-027-установка-копирует-модели
+  layer: unit
+  covers:
+  - R3
+  - AC1
+  file: tests/unit/test_components_installer.py
+  fn: test_установка_копирует_каталоги_моделей_рядом_с_движком
+- id: T-027-модели-рядом-с-движком
+  layer: unit
+  covers:
+  - R3
+  - R5
+  file: tests/unit/test_components_installer.py
+  fn: test_модели_лежат_рядом_с_движком_а_не_в_корне_компонента
+- id: T-027-поиск-каталогов-моделей
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_components_finder.py
+  fn: test_каталоги_моделей_ищутся_рядом_с_движком
+- id: T-027-vulkan-ищется-по-имени
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_components_vulkan.py
+  fn: test_библиотека_vulkan_ищется_по_имени
+- id: T-027-vulkan-нет
+  layer: unit
+  covers:
+  - R4
+  - AC1
+  file: tests/unit/test_components_vulkan.py
+  fn: test_если_библиотеки_нет_vulkan_не_доступен
+- id: T-027-vulkan-есть
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_components_vulkan.py
+  fn: test_если_библиотека_есть_vulkan_доступен
+- id: T-027-vulkan-сообщение
+  layer: unit
+  covers:
+  - R4
+  - AC1
+  file: tests/unit/test_components_vulkan.py
+  fn: test_сообщение_о_vulkan_говорит_что_его_не_хватает
+- id: T-027-vulkan-поиск-не-ложит
+  layer: unit
+  covers:
+  - R5
+  file: tests/unit/test_components_vulkan.py
+  fn: test_поиск_библиотеки_не_ложит_на_отсутствие
+- id: T-027-движок-ставится-с-моделями
+  layer: integration
+  covers:
+  - R3
+  - AC1
+  file: tests/integration/test_components_install.py
+  fn: test_движок_ставится_вместе_с_моделями_и_находится_поиском
+- id: T-027-мастер-предлагает-движки
+  layer: e2e
+  covers:
+  - R1
+  - R2
+  - R3
+  - AC1
+  file: tests/e2e/test_components_install_scenario.py
+  fn: test_мастер_предлагает_нейросетевые_движки
+- id: T-027-мастер-говорит-про-vulkan
+  layer: e2e
+  covers:
+  - R2
+  - R4
+  - AC1
+  file: tests/e2e/test_components_install_scenario.py
+  fn: test_без_vulkan_мастер_говорит_что_он_нужен
+- id: T-027-мастер-молчит-про-vulkan
+  layer: e2e
+  covers:
+  - R4
+  file: tests/e2e/test_components_install_scenario.py
+  fn: test_с_vulkan_мастер_не_пугает_человека

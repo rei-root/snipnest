@@ -9,7 +9,12 @@ from pathlib import Path
 from .catalog import ComponentKind, ComponentSpec, component_by_id
 from .paths import component_dir, system_components_root, user_components_root
 
-__all__ = ["ComponentLocation", "find_component", "find_component_by_id"]
+__all__ = [
+    "ComponentLocation",
+    "component_model_dirs",
+    "find_component",
+    "find_component_by_id",
+]
 
 
 @dataclass(frozen=True)
@@ -72,3 +77,13 @@ def find_component_by_id(
     if spec is None:
         return None
     return find_component(spec, user_root=user_root, system_root=system_root)
+
+
+def component_model_dirs(spec: ComponentSpec, location: ComponentLocation) -> list[Path]:
+    """Каталоги моделей установленного компонента.
+
+    Модели лежат рядом с исполняемым файлом, в его же каталоге: путь к ним
+    не зависит от того, куда поставили компонент.
+    """
+    base = location.path.parent
+    return [base / name for name in spec.model_dirs]

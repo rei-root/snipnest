@@ -1,0 +1,23 @@
+- id: T-027-мастер-предлагает-движки
+  layer: e2e
+  covers:
+  - R1
+  - R2
+  - R3
+  - AC1
+  file: tests/e2e/test_components_install_scenario.py
+  fn: test_мастер_предлагает_нейросетевые_движки
+- id: T-027-мастер-говорит-про-vulkan
+  layer: e2e
+  covers:
+  - R2
+  - R4
+  - AC1
+  file: tests/e2e/test_components_install_scenario.py
+  fn: test_без_vulkan_мастер_говорит_что_он_нужен
+- id: T-027-мастер-молчит-про-vulkan
+  layer: e2e
+  covers:
+  - R4
+  file: tests/e2e/test_components_install_scenario.py
+  fn: test_с_vulkan_мастер_не_пугает_человека
