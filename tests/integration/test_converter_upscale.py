@@ -210,7 +210,7 @@ def test_нейросеть_не_берёт_произвольный_масшт�
     tmp_path: Path,
     engine: Path,
 ) -> None:
-    """R4: нейросеть умеет ×2 и ×4 — «по ширине» она не делает."""
+    """R4: нейросеть увеличивает во сколько-то раз, а не по ширине."""
     source = _photo(tmp_path)
 
     outcome = ConversionRunner().run(
@@ -219,7 +219,23 @@ def test_нейросеть_не_берёт_произвольный_масшт�
     )
 
     assert not outcome.ok
-    assert "2" in outcome.error and "4" in outcome.error
+    assert "ширин" in outcome.error
+
+
+def test_нейросеть_берёт_дробный_множитель(tmp_path: Path, engine: Path) -> None:
+    """R3: ×1,5 — движок увеличивает вдвое, а лишнее уменьшается."""
+    source = _photo(tmp_path, size=40)
+    output = tmp_path / "out.png"
+
+    outcome = ConversionRunner().run(
+        "job-1",
+        _plan(source, output, mode="factor", factor=1.5, engine="span"),
+    )
+
+    assert outcome.ok, outcome.error
+    result = QImage(str(output))
+    assert result.width() == 60
+    assert result.height() == 60
 
 
 def test_нейросеть_не_берёт_видео(tmp_path: Path, engine: Path) -> None:

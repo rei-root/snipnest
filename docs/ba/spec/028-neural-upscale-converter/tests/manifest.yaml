@@ -217,3 +217,41 @@ tests:
   - R6
   file: tests/integration/test_converter_upscale.py
   fn: test_нейросеть_не_берёт_анимированный_gif
+- id: T-028-произвольный-множитель
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_plan.py
+  fn: test_размер_увеличивается_в_произвольное_число_раз
+- id: T-028-единица-размер-прежний
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_plan.py
+  fn: test_в_единицу_размер_не_меняется
+- id: T-028-свой-масштаб-движка
+  layer: unit
+  covers:
+  - R3
+  - R4
+  file: tests/unit/test_converter_upscale.py
+  fn: test_свой_масштаб_движка_не_меньше_запрошенного
+- id: T-028-ползунок-множителя
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_options.py
+  fn: test_множитель_увеличения_задаётся_ползунком
+- id: T-028-множитель-помнится
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_options.py
+  fn: test_множитель_помнится_между_запусками
+- id: T-028-дробный-множитель-движка
+  layer: integration
+  covers:
+  - R3
+  - R4
+  file: tests/integration/test_converter_upscale.py
+  fn: test_нейросеть_берёт_дробный_множитель

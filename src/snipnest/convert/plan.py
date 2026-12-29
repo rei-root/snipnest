@@ -76,7 +76,10 @@ class ScaleSpec:
 
     ``engine``: чем увеличивают — ``plain`` (интерполяция средствами Qt),
     ``span`` или ``waifu2x`` (нейросеть отдельным процессом). Нейросеть
-    умеет только ×2 и ×4 и только для фото.
+    работает только с фото.
+
+    ``factor`` — во сколько раз увеличивают, от 1 до 4. Единица — размер
+    прежний: картинку не трогают, а файл переводят в выбранный формат.
     """
 
     mode: str = "asis"
@@ -86,7 +89,7 @@ class ScaleSpec:
 
     def size(self, width: int, height: int) -> tuple[int, int] | None:
         """Новый размер или None, если разрешение не меняется."""
-        if self.mode == "factor" and self.factor > 0:
+        if self.mode == "factor" and abs(self.factor - 1.0) > 1e-6 and self.factor > 0:
             return (max(1, round(width * self.factor)), max(1, round(height * self.factor)))
         if self.mode == "width" and self.width > 0 and width > 0:
             return (self.width, max(1, round(height * self.width / width)))

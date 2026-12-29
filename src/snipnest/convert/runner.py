@@ -27,7 +27,7 @@ from .images import (
     read_engine_result,
     write_image,
 )
-from .plan import ConversionPlan, uses_ffmpeg
+from .plan import ConversionPlan, scaled_dimensions, uses_ffmpeg
 from .probe import MediaInfo
 from .targets import MediaKind, extension_of
 from .upscale import (
@@ -154,7 +154,7 @@ class ConversionRunner:
     def run(self, job_id: str, plan: ConversionPlan) -> ConversionOutcome:
         """Перевести файл и дождаться итога."""
         scale = plan.options.scale
-        if scale.engine != PLAIN_ENGINE and scale.mode != "asis":
+        if scale.engine != PLAIN_ENGINE and scale.mode != "asis" and scale.factor > 1.0001:
             return self._run_upscale(job_id, plan)
         if not uses_ffmpeg(plan):
             return self._run_image(job_id, plan)
@@ -215,12 +215,13 @@ class ConversionRunner:
                 error="нейросетевое увеличение — только для фото: GIF переводит ffmpeg",
             )
         scale = plan.options.scale
-        if scale.mode != "factor" or int(scale.factor) not in engine.scales:
+        if scale.mode != "factor":
             return ConversionOutcome(
                 False,
-                error=f"{engine.short_name} умеет увеличивать только в 2 или в 4 раза",
+                error=f"{engine.short_name} увеличивает во сколько-то раз, а не по ширине",
             )
-        factor = int(scale.factor)
+        factor = float(scale.factor)
+        native = engine.native_scale_for(factor)
         binary = find_engine_binary(engine)
         if binary is None:
             return ConversionOutcome(False, error=engine_missing_message(engine))
@@ -246,7 +247,7 @@ class ConversionRunner:
                 binary,
                 source_png,
                 result_png,
-                factor,
+                native,
                 self._engine_threads,
             )
 
@@ -284,7 +285,7 @@ class ConversionRunner:
                 self._emit(ConversionEvent(ConversionEventKind.FAILED, job_id, text=message))
                 return ConversionOutcome(False, error=message)
 
-            result = read_engine_result(result_png, alpha)
+            result = read_engine_result(result_png, alpha, scaled_dimensions(plan))
             if result is None:
                 return ConversionOutcome(False, error="движок не вернул картинку")
             output = write_image(plan, result)

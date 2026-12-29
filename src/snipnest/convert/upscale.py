@@ -69,6 +69,18 @@ class UpscaleEngine:
                 return name
         raise KeyError(f"{self.id}: нет модели для масштаба {scale}")
 
+    def native_scale_for(self, factor: float) -> int:
+        """Свой масштаб движка, не меньше запрошенного.
+
+        Движок увеличивает на целое число — два или четыре. Владелец может
+        попросить в 1,25 раза: берём ближайший свой масштаб и уменьшаем
+        результат до нужного размера.
+        """
+        for scale in self.scales:
+            if scale >= factor:
+                return scale
+        return self.scales[-1]
+
 
 ENGINES: dict[str, UpscaleEngine] = {
     "span": UpscaleEngine(

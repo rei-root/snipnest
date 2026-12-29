@@ -14,6 +14,7 @@ from __future__ import annotations
 from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import (
     QComboBox,
+    QDoubleSpinBox,
     QGroupBox,
     QLabel,
     QLineEdit,
@@ -219,3 +220,35 @@ def test_для_видео_нейросеть_не_доступна(qtbot) -> No
     buttons = {b.property("engine"): b for b in options.findChildren(QRadioButton)}
     assert buttons["span"].isEnabled() is False
     assert "фото" in buttons["span"].toolTip()
+
+
+def test_множитель_увеличения_задаётся_ползунком(qtbot) -> None:
+    """R3: во сколько раз увеличивать — от 1 до 4, ползунком и числом."""
+    options = ConverterOptionsWidget()
+    qtbot.addWidget(options)
+
+    sliders = options.findChildren(QSlider)
+    assert sliders, "в разделе «Разрешение» нет ползунка"
+    spins = options.findChildren(QDoubleSpinBox)
+    assert spins, "у ползунка нет числа рядом"
+
+
+def test_множитель_помнится_между_запусками(qtbot, tmp_path) -> None:
+    """R3: выбранный множитель сохраняется в настройках."""
+    from snipnest.settings import Settings
+
+    settings = Settings(config_path=tmp_path / "settings.json", secret_store=tmp_path / "secret")
+    options = ConverterOptionsWidget()
+    qtbot.addWidget(options)
+
+    options._scale.setCurrentIndex(1)
+    options._scale_factor.set_value(1.5)
+    options.save_to_settings(settings)
+
+    assert settings.converter_scale_mode == "factor"
+    assert settings.converter_scale_factor == 1.5
+
+    restored = ConverterOptionsWidget()
+    qtbot.addWidget(restored)
+    restored.load_from_settings(settings)
+    assert restored.options().scale.factor == 1.5

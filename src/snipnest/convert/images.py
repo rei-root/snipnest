@@ -147,11 +147,25 @@ def prepare_engine_input(image: QImage, path: Path) -> tuple[bool, QImage | None
     return True, alpha
 
 
-def read_engine_result(path: Path, alpha: QImage | None) -> QImage | None:
-    """Результат движка: картинка с возвращённой прозрачностью."""
+def read_engine_result(
+    path: Path,
+    alpha: QImage | None,
+    size: tuple[int, int] | None = None,
+) -> QImage | None:
+    """Результат движка: картинка нужного размера с возвращённой прозрачностью.
+
+    Движок увеличивает на целое число (два или четыре), а владелец мог
+    попросить в полтора раза: лишнее уменьшаем — детали от этого не пропадают.
+    """
     result = QImage(str(path))
     if result.isNull():
         return None
+    if size is not None and (result.width(), result.height()) != size:
+        result = result.scaled(
+            QSize(size[0], size[1]),
+            Qt.AspectRatioMode.IgnoreAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )
     if alpha is None:
         return result
     return apply_alpha(result, scale_alpha(alpha, result.size()))

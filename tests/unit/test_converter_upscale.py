@@ -80,6 +80,20 @@ def test_движок_умеет_только_двойку_и_четвёрку()
         assert engine.scales == (2, 4)
 
 
+def test_свой_масштаб_движка_не_меньше_запрошенного() -> None:
+    """R3: при дробном множителе движок берёт ближайший свой масштаб.
+
+    ×1,5 — это ×2 с последующим уменьшением, а не ×1 с растягиванием.
+    """
+    engine = engine_by_id("span")
+    assert engine is not None
+
+    assert engine.native_scale_for(1.5) == 2
+    assert engine.native_scale_for(2.0) == 2
+    assert engine.native_scale_for(2.5) == 4
+    assert engine.native_scale_for(4.0) == 4
+
+
 def test_движок_выбирается_по_идентификатору() -> None:
     """R3: в настройках лежит идентификатор движка."""
     assert engine_by_id("span") is not None

@@ -116,6 +116,60 @@ class _QualityRow(QWidget):
         self._spin.setValue(value)
 
 
+class _ScaleRow(QWidget):
+    """Ползунок и число рядом: во сколько раз увеличиваем.
+
+    Ползунок целый, а множитель дробный, поэтому ползунок считает шагами
+    по четверти, а число показывает точное значение.
+    """
+
+    #: Шаг множителя: четверть.
+    STEP = 0.25
+
+    def __init__(
+        self,
+        minimum: float,
+        maximum: float,
+        value: float,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        self._slider = QSlider(Qt.Orientation.Horizontal, self)
+        self._slider.setRange(int(minimum / self.STEP), int(maximum / self.STEP))
+        self._slider.setValue(self._steps(value))
+        self._spin = QDoubleSpinBox(self)
+        self._spin.setRange(minimum, maximum)
+        self._spin.setSingleStep(self.STEP)
+        self._spin.setDecimals(2)
+        self._spin.setValue(value)
+        self._slider.valueChanged.connect(self._on_slider)
+        self._spin.valueChanged.connect(self._on_spin)
+        layout.addWidget(self._slider, 1)
+        layout.addWidget(self._spin)
+
+    def _steps(self, value: float) -> int:
+        """Значение в шагах ползунка."""
+        return int(round(value / self.STEP))
+
+    def _on_slider(self, steps: int) -> None:
+        """Ползунок сдвинули — показать точное значение."""
+        self._spin.setValue(steps * self.STEP)
+
+    def _on_spin(self, value: float) -> None:
+        """Число изменили — сдвинуть ползунок."""
+        self._slider.setValue(self._steps(value))
+
+    def value(self) -> float:
+        """Текущий множитель."""
+        return float(self._spin.value())
+
+    def set_value(self, value: float) -> None:
+        """Задать множитель."""
+        self._spin.setValue(value)
+
+
 class ConverterOptionsWidget(QWidget):
     """Параметры конвертации: разделы по видам файлов."""
 
@@ -164,9 +218,9 @@ class ConverterOptionsWidget(QWidget):
         self._normalize = QCheckBox("Нормализовать громкость (loudnorm)", self)
         self._scale = QComboBox(self)
         self._scale.addItem("Не менять", "asis")
-        self._scale.addItem("Увеличить в 2 раза", "factor")
-        self._scale.addItem("Увеличить в 4 раза", "factor")
+        self._scale.addItem("Увеличить во сколько-то раз", "factor")
         self._scale.addItem("По ширине, пикселей", "width")
+        self._scale_factor = _ScaleRow(1.0, 4.0, 2.0, self)
         self._scale_width = QSpinBox(self)
         self._scale_width.setRange(16, 16384)
         self._scale_width.setValue(1920)
@@ -243,8 +297,17 @@ class ConverterOptionsWidget(QWidget):
         layout = QVBoxLayout(box)
         row = QHBoxLayout()
         row.addWidget(self._scale, 1)
-        row.addWidget(self._scale_width)
         layout.addLayout(row)
+
+        factor_row = QHBoxLayout()
+        factor_row.addWidget(QLabel("Во сколько раз:", box))
+        factor_row.addWidget(self._scale_factor, 1)
+        layout.addLayout(factor_row)
+
+        width_row = QHBoxLayout()
+        width_row.addWidget(QLabel("Ширина, пикселей:", box))
+        width_row.addWidget(self._scale_width)
+        layout.addLayout(width_row)
 
         self._engine_group = QButtonGroup(self)
         self._engine_group.setExclusive(True)
@@ -516,8 +579,7 @@ class ConverterOptionsWidget(QWidget):
             return ScaleSpec(mode="asis")
         if mode == "width":
             return ScaleSpec(mode="width", width=self._scale_width.value(), engine=engine)
-        factor = 2.0 if self._scale.currentIndex() == 1 else 4.0
-        return ScaleSpec(mode="factor", factor=factor, engine=engine)
+        return ScaleSpec(mode="factor", factor=self._scale_factor.value(), engine=engine)
 
     # -- настройки -----------------------------------------------------------
 
@@ -529,9 +591,8 @@ class ConverterOptionsWidget(QWidget):
         self._quality.set_value(settings.converter_quality)
         self._crf.set_value(settings.converter_crf)
         self._bitrate.setValue(settings.converter_audio_bitrate)
-        self._scale.setCurrentIndex(
-            _scale_index(settings.converter_scale_mode, settings.converter_scale_factor),
-        )
+        self._scale.setCurrentIndex(_scale_index(settings.converter_scale_mode))
+        self._scale_factor.set_value(settings.converter_scale_factor)
         self._scale_width.setValue(settings.converter_scale_width)
         self.set_engine_id(settings.converter_scale_engine)
         self._on_scale_changed()
@@ -545,7 +606,7 @@ class ConverterOptionsWidget(QWidget):
         settings.converter_crf = self._crf.value()
         settings.converter_audio_bitrate = self._bitrate.value()
         settings.converter_scale_mode = str(self._scale.currentData())
-        settings.converter_scale_factor = self._scale_spec().factor
+        settings.converter_scale_factor = self._scale_factor.value()
         settings.converter_scale_width = self._scale_width.value()
         settings.converter_scale_engine = self.engine_id()
 
@@ -566,13 +627,15 @@ class ConverterOptionsWidget(QWidget):
 
     def _on_scale_changed(self) -> None:
         """Обновить поля, которые зависят от выбора разрешения."""
-        self._scale_width.setEnabled(str(self._scale.currentData()) == "width")
+        mode = str(self._scale.currentData())
+        self._scale_factor.setEnabled(mode == "factor")
+        self._scale_width.setEnabled(mode == "width")
 
 
-def _scale_index(mode: str, factor: float) -> int:
+def _scale_index(mode: str) -> int:
     """Индекс пункта «Разрешение» по сохранённому режиму."""
     if mode == "factor":
-        return 1 if factor <= 3.0 else 2
+        return 1
     if mode == "width":
-        return 3
+        return 2
     return 0

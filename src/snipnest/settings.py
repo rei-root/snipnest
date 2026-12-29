@@ -305,7 +305,7 @@ class Settings:
         if (
             isinstance(factor, (int, float))
             and not isinstance(factor, bool)
-            and 1.0 <= float(factor) <= 10.0
+            and 1.0 <= float(factor) <= 4.0
         ):
             self.converter_scale_factor = float(factor)
 

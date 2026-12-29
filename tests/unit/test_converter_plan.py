@@ -223,6 +223,30 @@ def test_движок_увеличения_по_умолчанию_обычны�
     assert ScaleSpec().engine == "plain"
 
 
+def test_размер_увеличивается_в_произвольное_число_раз() -> None:
+    """R3: множитель дробный — размер считается по нему."""
+    plan = _plan(
+        Path("photo.jpg"),
+        "png",
+        source_kind=MediaKind.IMAGE,
+        scale=ScaleSpec(mode="factor", factor=1.5),
+    )
+
+    assert scaled_dimensions(plan) == (2880, 1620)
+
+
+def test_в_единицу_размер_не_меняется() -> None:
+    """R3: ×1 — размер прежний: картинку не трогают."""
+    plan = _plan(
+        Path("photo.jpg"),
+        "png",
+        source_kind=MediaKind.IMAGE,
+        scale=ScaleSpec(mode="factor", factor=1.0),
+    )
+
+    assert scaled_dimensions(plan) is None
+
+
 def test_план_хранит_выбранный_движок() -> None:
     """R3: выбранный движок доезжает до плана конвертации."""
     scale = ScaleSpec(mode="factor", factor=4.0, engine="span")
