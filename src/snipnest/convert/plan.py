@@ -73,11 +73,16 @@ class ScaleSpec:
 
     ``mode``: ``asis`` — не менять, ``factor`` — во столько раз, ``width`` —
     по ширине в пикселях (высота считается по пропорциям).
+
+    ``engine``: чем увеличивают — ``plain`` (интерполяция средствами Qt),
+    ``span`` или ``waifu2x`` (нейросеть отдельным процессом). Нейросеть
+    умеет только ×2 и ×4 и только для фото.
     """
 
     mode: str = "asis"
     factor: float = 2.0
     width: int = 0
+    engine: str = "plain"
 
     def size(self, width: int, height: int) -> tuple[int, int] | None:
         """Новый размер или None, если разрешение не меняется."""

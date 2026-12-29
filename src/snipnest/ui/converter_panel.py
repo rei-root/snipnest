@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import dataclasses
+import os
 import threading
 from collections.abc import Iterable
 from pathlib import Path
@@ -32,6 +33,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..binaries import find_ffmpeg, find_ffprobe
+from ..components.vulkan import vulkan_available, vulkan_missing_message
 from ..convert.metadata import read_metadata
 from ..convert.plan import (
     ConversionPlan,
@@ -49,6 +51,7 @@ from ..convert.runner import (
     progress_label,
 )
 from ..convert.targets import MediaKind, detect_kind
+from ..convert.upscale import ENGINES, engine_missing_message, find_engine_binary
 from ..settings import Settings
 from .converter_bridge import ConversionBridge
 from .converter_options import ConverterOptionsWidget
@@ -122,6 +125,7 @@ class _ConvertTask(QRunnable):
         bridge: ConversionBridge,
         runners: set[ConversionRunner],
         lock: threading.Lock,
+        engine_threads: int = 1,
     ) -> None:
         super().__init__()
         self._job_id = job_id
@@ -130,10 +134,11 @@ class _ConvertTask(QRunnable):
         self._bridge = bridge
         self._runners = runners
         self._lock = lock
+        self._engine_threads = engine_threads
 
     def run(self) -> None:
         """Перевести файл и убрать исполнителя из списка."""
-        runner = ConversionRunner(self._ffmpeg_path, self._bridge.post)
+        runner = ConversionRunner(self._ffmpeg_path, self._bridge.post, self._engine_threads)
         with self._lock:
             self._runners.add(runner)
         try:
@@ -377,7 +382,15 @@ class ConverterPanel(QWidget):
                 row.status = "ошибка: ffmpeg не найден"
                 missing_ffmpeg = True
                 continue
-            task = _ConvertTask(job_id, plan, ffmpeg_path, self._bridge, self._runners, self._lock)
+            task = _ConvertTask(
+                job_id,
+                plan,
+                ffmpeg_path,
+                self._bridge,
+                self._runners,
+                self._lock,
+                self._engine_threads(),
+            )
             self._pool.start(task)
             planned += 1
         self._planned = planned
@@ -427,9 +440,12 @@ class ConverterPanel(QWidget):
         if event.kind is ConversionEventKind.PROBED and event.info is not None:
             row.info = event.info
         elif event.kind is ConversionEventKind.PROGRESS:
-            if event.percent is not None:
+            if event.percent is None:
+                # Процентов нет (waifu2x молчит) — показываем, что идёт.
+                row.status = "идёт"
+            else:
                 row.percent = event.percent
-            row.status = progress_label(row.percent)
+                row.status = progress_label(row.percent)
         elif event.kind is ConversionEventKind.DONE:
             row.status = "готово"
             row.percent = 100.0
@@ -455,6 +471,31 @@ class ConverterPanel(QWidget):
         self._progress.setValue(overall_percent([row.percent for row in self._rows]))
         if self._planned:
             self._status.setText(f"Готово {self._finished} из {self._planned}")
+
+    def _refresh_engines(self) -> None:
+        """Обновить, какие движки увеличения можно выбрать.
+
+        Движок без компонента или без Vulkan не поедет — сказать об этом
+        надо до, а не после неудачной картинки.
+        """
+        states: dict[str, str] = {}
+        vulkan = vulkan_available()
+        for engine_id, engine in ENGINES.items():
+            if find_engine_binary(engine) is None:
+                states[engine_id] = engine_missing_message(engine)
+            elif not vulkan:
+                states[engine_id] = vulkan_missing_message()
+        self._options.set_engine_states(states)
+
+    def _engine_threads(self) -> int:
+        """Сколько потоков отдать одному движку.
+
+        Файлы идут параллельно, а движок берёт все ядра: без деления четыре
+        файла мешали бы друг другу вчетверо.
+        """
+        cores = os.cpu_count() or 1
+        parallel = max(1, self._pool.maxThreadCount())
+        return max(1, cores // parallel)
 
     # -- вспомогательное -----------------------------------------------------
 
@@ -490,6 +531,7 @@ class ConverterPanel(QWidget):
         self._options_scroll.setVisible(has_files)
         self._hint.setVisible(not has_files)
         self._start_button.setEnabled(has_files)
+        self._refresh_engines()
 
     def _output_dir_path(self) -> Path | None:
         """Папка для результата или None — рядом с оригиналом."""

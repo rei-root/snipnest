@@ -2,7 +2,8 @@
 
 Требования, которые закрывают эти проверки:
 
-* R3 — требования: последние настройки конвертации запоминаются;
+* R3 — требования: последние настройки конвертации запоминаются, включая
+  выбор движка увеличения;
 * R5 — нефункциональные: нагрузку на компьютер владелец настраивает сам.
 """
 
@@ -70,3 +71,17 @@ def test_битое_значение_не_ломает_настройку(tmp_pa
     assert settings.converter_quality == 90
     assert 1 <= settings.converter_parallel <= 64
     assert settings.converter_scale_factor == 2.0
+
+
+def test_движок_увеличения_помнится_между_запусками(tmp_path: Path) -> None:
+    """R3: выбранный движок сохраняется вместе с остальными настройками."""
+    settings = _settings(tmp_path)
+    settings.converter_scale_engine = "span"
+    settings.save()
+
+    assert _settings(tmp_path).converter_scale_engine == "span"
+
+
+def test_движок_увеличения_по_умолчанию_обычный(tmp_path: Path) -> None:
+    """R3: пока владелец ничего не выбирал, увеличение обычное."""
+    assert _settings(tmp_path).converter_scale_engine == "plain"

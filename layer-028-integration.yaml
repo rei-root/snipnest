@@ -1,0 +1,58 @@
+- id: T-028-движок-увеличивает-фото
+  layer: integration
+  covers:
+  - R1
+  - R3
+  - AC1
+  file: tests/integration/test_converter_upscale.py
+  fn: test_движок_увеличивает_фото
+- id: T-028-прогресс-до-интерфейса
+  layer: integration
+  covers:
+  - R5
+  file: tests/integration/test_converter_upscale.py
+  fn: test_прогресс_движка_доходит_до_интерфейса
+- id: T-028-прозрачность-сохранена
+  layer: integration
+  covers:
+  - R3
+  file: tests/integration/test_converter_upscale.py
+  fn: test_прозрачность_сохраняется
+- id: T-028-ошибка-движка
+  layer: integration
+  covers:
+  - R4
+  file: tests/integration/test_converter_upscale.py
+  fn: test_ошибка_движка_показывается_честно
+- id: T-028-отмена-останавливает
+  layer: integration
+  covers:
+  - R5
+  file: tests/integration/test_converter_upscale.py
+  fn: test_отмена_останавливает_движок
+- id: T-028-без-движка
+  layer: integration
+  covers:
+  - R4
+  file: tests/integration/test_converter_upscale.py
+  fn: test_без_движка_приложение_говорит_что_ставить
+- id: T-028-без-vulkan
+  layer: integration
+  covers:
+  - R4
+  file: tests/integration/test_converter_upscale.py
+  fn: test_без_vulkan_приложение_говорит_что_нужен_vulkan
+- id: T-028-не-берёт-масштаб
+  layer: integration
+  covers:
+  - R4
+  - R6
+  file: tests/integration/test_converter_upscale.py
+  fn: test_нейросеть_не_берёт_произвольный_масштаб
+- id: T-028-не-берёт-видео
+  layer: integration
+  covers:
+  - R4
+  - R6
+  file: tests/integration/test_converter_upscale.py
+  fn: test_нейросеть_не_берёт_видео

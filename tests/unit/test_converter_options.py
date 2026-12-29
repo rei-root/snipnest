@@ -4,15 +4,23 @@
 
 * R2 — стейкхолдеры: сообщения и подписи понятны человеку со стороны;
 * R3 — требования: у каждого вида файла свой формат, качество задаётся
-  числом и ползунком;
-* R4 — правила: про увеличение написано прямо — новых деталей оно не
-  добавляет.
+  числом и ползунком, есть переключатель движка увеличения;
+* R4 — правила: про увеличение написано прямо — нейросеть дорисовывает
+  детали, которых в оригинале не было.
 """
 
 from __future__ import annotations
 
 from PySide6.QtGui import QPalette
-from PySide6.QtWidgets import QComboBox, QGroupBox, QLabel, QLineEdit, QSlider, QSpinBox
+from PySide6.QtWidgets import (
+    QComboBox,
+    QGroupBox,
+    QLabel,
+    QLineEdit,
+    QRadioButton,
+    QSlider,
+    QSpinBox,
+)
 
 from snipnest.convert.plan import unsupported_reason
 from snipnest.convert.targets import MediaKind
@@ -132,3 +140,82 @@ def test_ползунки_красятся_акцентом_темы() -> None:
     assert "QSlider::handle" in sheet
     start = sheet.index("QSlider::handle")
     assert ACCENT in sheet[start : start + 300]
+
+
+def test_в_интерфейсе_есть_переключатель_движка(qtbot) -> None:
+    """R3: в разделе «Разрешение» есть выбор, чем увеличивают."""
+    options = ConverterOptionsWidget()
+    qtbot.addWidget(options)
+
+    buttons = [b for b in options.findChildren(QRadioButton) if b.text()]
+
+    assert len(buttons) == 3
+    assert any("SPAN" in button.text() for button in buttons)
+    assert any("waifu2x" in button.text() for button in buttons)
+
+
+def test_подпись_про_нейросеть_честная(qtbot) -> None:
+    """R4: сказано прямо, что детали дорисует сеть, а их в оригинале не было."""
+    options = ConverterOptionsWidget()
+    qtbot.addWidget(options)
+
+    options.set_engine_id("span")
+    texts = [child.text() for child in options.findChildren(QLabel)]
+
+    assert any("дорисовывает" in text for text in texts)
+    assert any("в оригинале их не было" in text for text in texts)
+
+
+def test_подпись_про_обычное_увеличение_прежняя(qtbot) -> None:
+    """R4: для обычного увеличения подпись прежняя — деталей не добавляет."""
+    options = ConverterOptionsWidget()
+    qtbot.addWidget(options)
+
+    texts = [child.text() for child in options.findChildren(QLabel)]
+
+    assert any("не добавляет" in text for text in texts)
+
+
+def test_выбор_движка_помнится_в_настройках(qtbot, tmp_path) -> None:
+    """R3: выбранный движок запоминается рядом с другими параметрами."""
+    from snipnest.settings import Settings
+
+    settings = Settings(config_path=tmp_path / "settings.json", secret_store=tmp_path / "secret")
+    options = ConverterOptionsWidget()
+    qtbot.addWidget(options)
+
+    options.set_engine_id("waifu2x")
+    options.save_to_settings(settings)
+
+    assert settings.converter_scale_engine == "waifu2x"
+
+    restored = ConverterOptionsWidget()
+    qtbot.addWidget(restored)
+    restored.load_from_settings(settings)
+    assert restored.engine_id() == "waifu2x"
+
+
+def test_недоступный_движок_нельзя_выбрать(qtbot) -> None:
+    """R3: движок, которого нет в системе, выбрать нельзя, и сказано почему."""
+    options = ConverterOptionsWidget()
+    qtbot.addWidget(options)
+    options.show_kinds({MediaKind.IMAGE})
+
+    options.set_engine_states({"span": "SPAN не установлен"})
+
+    buttons = {b.property("engine"): b for b in options.findChildren(QRadioButton)}
+    assert buttons["span"].isEnabled() is False
+    assert "не установлен" in buttons["span"].toolTip()
+    assert options.engine_id() == "plain"
+
+
+def test_для_видео_нейросеть_не_доступна(qtbot) -> None:
+    """R4: нейросетевое увеличение — только с фото."""
+    options = ConverterOptionsWidget()
+    qtbot.addWidget(options)
+
+    options.show_kinds({MediaKind.VIDEO})
+
+    buttons = {b.property("engine"): b for b in options.findChildren(QRadioButton)}
+    assert buttons["span"].isEnabled() is False
+    assert "фото" in buttons["span"].toolTip()

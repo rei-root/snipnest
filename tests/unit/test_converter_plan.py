@@ -216,3 +216,18 @@ def test_громкость_и_частота_попадают_в_команду
     assert "loudnorm" in filters
     assert "volume=3dB" in filters
     assert command[command.index("-ar") + 1] == "44100"
+
+
+def test_движок_увеличения_по_умолчанию_обычный() -> None:
+    """R3: без выбора движка увеличение обычное, интерполяцией."""
+    assert ScaleSpec().engine == "plain"
+
+
+def test_план_хранит_выбранный_движок() -> None:
+    """R3: выбранный движок доезжает до плана конвертации."""
+    scale = ScaleSpec(mode="factor", factor=4.0, engine="span")
+
+    plan = _plan(Path("photo.jpg"), "png", source_kind=MediaKind.IMAGE, scale=scale)
+
+    assert plan.options.scale.engine == "span"
+    assert plan.options.scale.factor == 4.0

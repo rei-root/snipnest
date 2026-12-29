@@ -3,7 +3,8 @@
 Требования, которые закрывают эти проверки:
 
 * R3 — требования: фото переводится в выбранный формат, размер и качество
-  задаются, метаданные пишутся в файл;
+  задаются, метаданные пишутся в файл, прозрачность готовится для движка
+  и возвращается обратно;
 * R4 — правила: оригинал не трогается, результат лежит рядом с ним.
 """
 
@@ -12,9 +13,16 @@ from __future__ import annotations
 import dataclasses
 from pathlib import Path
 
-from PySide6.QtGui import QImage, qRgb
+from PySide6.QtCore import QSize
+from PySide6.QtGui import QImage, qRgb, qRgba
 
-from snipnest.convert.images import convert_image_file, convert_image_format
+from snipnest.convert.images import (
+    apply_alpha,
+    convert_image_file,
+    convert_image_format,
+    scale_alpha,
+    split_transparency,
+)
 from snipnest.convert.plan import ConversionOptions, ConversionPlan, ScaleSpec
 from snipnest.convert.targets import MediaKind, target_by_id
 
@@ -129,3 +137,34 @@ def test_качество_влияет_на_вес(tmp_path: Path) -> None:
     assert light is not None
     assert heavy is not None
     assert light.stat().st_size > heavy.stat().st_size
+
+
+def test_прозрачность_отделяется_от_цвета() -> None:
+    """R3: движок работает по цвету — прозрачность уходит отдельным каналом."""
+    image = QImage(4, 4, QImage.Format.Format_ARGB32)
+    image.fill(qRgba(10, 20, 30, 255))
+    image.setPixel(0, 0, qRgba(10, 20, 30, 0))
+
+    rgb, alpha = split_transparency(image)
+
+    assert alpha is not None
+    assert rgb.hasAlphaChannel() is False
+    assert alpha.pixelColor(0, 0).alpha() == 0
+    assert alpha.pixelColor(1, 1).alpha() == 255
+
+
+def test_альфа_увеличивается_и_склеивается_обратно() -> None:
+    """R3: прозрачность возвращается в результат в новом размере."""
+    alpha = QImage(4, 4, QImage.Format.Format_Alpha8)
+    alpha.fill(255)
+    alpha.setPixel(0, 0, 0)
+    rgb = QImage(8, 8, QImage.Format.Format_RGB32)
+    rgb.fill(qRgb(10, 20, 30))
+
+    scaled = scale_alpha(alpha, QSize(8, 8))
+    result = apply_alpha(rgb, scaled)
+
+    assert scaled.width() == 8
+    assert result.width() == 8
+    assert result.pixelColor(0, 0).alpha() == 0
+    assert result.pixelColor(7, 7).alpha() == 255

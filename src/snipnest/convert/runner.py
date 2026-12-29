@@ -1,8 +1,9 @@
 """Запуск конвертации: ffmpeg в отдельном потоке, прогресс и отмена.
 
-Картинки переводит приложение само (Qt), звук и видео — ffmpeg. Модуль не
-знает про Qt: события отдаются подписчику, интерфейс сам решает, что с ними
-делать.
+Картинки переводит приложение само (Qt), звук и видео — ffmpeg. Нейросетевое
+увеличение фото — тоже внешняя программа: движок работает минуты, и его надо
+уметь остановить. Модуль не знает про Qt: события отдаются подписчику,
+интерфейс сам решает, что с ними делать.
 """
 
 from __future__ import annotations
@@ -11,14 +12,33 @@ import dataclasses
 import enum
 import re
 import subprocess
+import tempfile
 import threading
 from collections.abc import Callable, Sequence
+from pathlib import Path
 
 from ..binaries import build_child_env
+from ..components.vulkan import vulkan_available, vulkan_missing_message
 from .command import build_ffmpeg_args
-from .images import convert_image_file
+from .images import (
+    convert_image_file,
+    load_image,
+    prepare_engine_input,
+    read_engine_result,
+    write_image,
+)
 from .plan import ConversionPlan, uses_ffmpeg
 from .probe import MediaInfo
+from .targets import MediaKind
+from .upscale import (
+    ENGINE_ERROR_MARKERS,
+    PLAIN_ENGINE,
+    build_engine_command,
+    engine_by_id,
+    engine_missing_message,
+    find_engine_binary,
+    parse_engine_progress,
+)
 
 __all__ = [
     "ConversionEvent",
@@ -122,15 +142,20 @@ class ConversionRunner:
         self,
         ffmpeg_path: str | None = None,
         on_event: Callable[[ConversionEvent], None] | None = None,
+        engine_threads: int = 1,
     ) -> None:
         self._ffmpeg_path = ffmpeg_path
         self._on_event = on_event
+        self._engine_threads = engine_threads
         self._process: subprocess.Popen[str] | None = None
         self._lock = threading.Lock()
         self._cancelled = False
 
     def run(self, job_id: str, plan: ConversionPlan) -> ConversionOutcome:
         """Перевести файл и дождаться итога."""
+        scale = plan.options.scale
+        if scale.engine != PLAIN_ENGINE and scale.mode != "asis":
+            return self._run_upscale(job_id, plan)
         if not uses_ffmpeg(plan):
             return self._run_image(job_id, plan)
         if self._ffmpeg_path is None:
@@ -171,47 +196,113 @@ class ConversionRunner:
         self._emit(ConversionEvent(ConversionEventKind.DONE, job_id, output=str(output)))
         return ConversionOutcome(True, output=str(output))
 
+    def _run_upscale(self, job_id: str, plan: ConversionPlan) -> ConversionOutcome:
+        """Увеличить фото нейросетью: движок работает отдельным процессом.
+
+        Отдельным процессом — ради отмены и прогресса: движок считает
+        минуты, а его вывод идёт в stderr.
+        """
+        engine = engine_by_id(plan.options.scale.engine)
+        if engine is None:
+            return ConversionOutcome(False, error="неизвестный движок увеличения")
+        if plan.source_kind is not MediaKind.IMAGE:
+            return ConversionOutcome(False, error="нейросетевое увеличение — только для фото")
+        scale = plan.options.scale
+        if scale.mode != "factor" or int(scale.factor) not in engine.scales:
+            return ConversionOutcome(
+                False,
+                error=f"{engine.short_name} умеет увеличивать только в 2 или в 4 раза",
+            )
+        factor = int(scale.factor)
+        binary = find_engine_binary(engine)
+        if binary is None:
+            return ConversionOutcome(False, error=engine_missing_message(engine))
+        if not vulkan_available():
+            return ConversionOutcome(False, error=vulkan_missing_message())
+
+        try:
+            image = load_image(plan)
+        except Exception as exc:  # noqa: BLE001 - ошибка не должна ронять поток
+            return ConversionOutcome(False, error=str(exc) or exc.__class__.__name__)
+        if image is None:
+            return ConversionOutcome(False, error="не удалось прочитать картинку")
+
+        with tempfile.TemporaryDirectory(prefix="snipnest-upscale-") as tmp:
+            source_png = Path(tmp) / "source.png"
+            result_png = Path(tmp) / "result.png"
+            prepared, alpha = prepare_engine_input(image, source_png)
+            if not prepared:
+                return ConversionOutcome(False, error="не удалось подготовить картинку")
+
+            args = build_engine_command(
+                engine,
+                binary,
+                source_png,
+                result_png,
+                factor,
+                self._engine_threads,
+            )
+
+            def handle(text: str) -> None:
+                """Разобрать строку вывода движка: процент выполнения."""
+                percent = parse_engine_progress(text)
+                if percent is not None:
+                    self._emit(
+                        ConversionEvent(ConversionEventKind.PROGRESS, job_id, percent=percent),
+                    )
+
+            returncode, errors, failure = self._run_process(
+                job_id,
+                args,
+                ENGINE_ERROR_MARKERS,
+                handle,
+            )
+            if failure:
+                return ConversionOutcome(False, error=failure)
+            if self.cancelled:
+                self._emit(ConversionEvent(ConversionEventKind.CANCELLED, job_id))
+                return ConversionOutcome(False, cancelled=True, error="остановлено")
+            if returncode != 0:
+                message = "\n".join(errors[-3:]) or f"движок завершился с кодом {returncode}"
+                self._emit(ConversionEvent(ConversionEventKind.FAILED, job_id, text=message))
+                return ConversionOutcome(False, error=message)
+            if errors:
+                # Движок выходит с кодом 0 даже при неудаче: об ошибке говорит
+                # только его вывод.
+                message = "\n".join(errors[-3:])
+                self._emit(ConversionEvent(ConversionEventKind.FAILED, job_id, text=message))
+                return ConversionOutcome(False, error=message)
+
+            result = read_engine_result(result_png, alpha)
+            if result is None:
+                return ConversionOutcome(False, error="движок не вернул картинку")
+            output = write_image(plan, result)
+            if output is None:
+                return ConversionOutcome(False, error="не удалось записать результат")
+        self._emit(ConversionEvent(ConversionEventKind.DONE, job_id, output=str(output)))
+        return ConversionOutcome(True, output=str(output))
+
     def _run_ffmpeg(self, job_id: str, plan: ConversionPlan) -> ConversionOutcome:
         """Перевести звук или видео средствами ffmpeg."""
         args = build_ffmpeg_args(plan, self._ffmpeg_path or "ffmpeg")
-        try:
-            process = subprocess.Popen(
-                args,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.PIPE,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                env=build_child_env(),
-            )
-        except OSError as exc:
-            return ConversionOutcome(False, error=str(exc) or exc.__class__.__name__)
-
-        with self._lock:
-            self._process = process
-
-        errors: list[str] = []
         duration = plan.duration
-        if process.stderr is not None:
-            for line in process.stderr:
-                text = line.strip()
-                if not text:
-                    continue
-                self._emit(ConversionEvent(ConversionEventKind.LOG, job_id, text=text))
-                if _is_error_line(text):
-                    errors.append(text)
-                if duration <= 0:
-                    # Длительность узнаём из вывода ffmpeg: без неё проценты
-                    # прогресса считать не от чего.
-                    found = parse_duration_line(text)
-                    if found is not None:
-                        duration = found
-                seconds = parse_progress_line(text)
-                if seconds is not None:
-                    self._emit_progress(job_id, seconds, duration)
-        returncode = process.wait()
-        with self._lock:
-            self._process = None
+
+        def handle(text: str) -> None:
+            """Разобрать строку вывода ffmpeg: длительность и прогресс."""
+            nonlocal duration
+            if duration <= 0:
+                # Длительность узнаём из вывода ffmpeg: без неё проценты
+                # прогресса считать не от чего.
+                found = parse_duration_line(text)
+                if found is not None:
+                    duration = found
+            seconds = parse_progress_line(text)
+            if seconds is not None:
+                self._emit_progress(job_id, seconds, duration)
+
+        returncode, errors, failure = self._run_process(job_id, args, _ERROR_MARKERS, handle)
+        if failure:
+            return ConversionOutcome(False, error=failure)
 
         if self.cancelled:
             self._emit(ConversionEvent(ConversionEventKind.CANCELLED, job_id))
@@ -225,6 +316,51 @@ class ConversionRunner:
         )
         return ConversionOutcome(True, output=str(plan.output))
 
+    def _run_process(
+        self,
+        job_id: str,
+        args: list[str],
+        error_markers: tuple[str, ...],
+        on_line: Callable[[str], None] | None = None,
+    ) -> tuple[int, list[str], str]:
+        """Запустить внешний процесс, прочитать его вывод и дождаться итога.
+
+        Вернуть код возврата, строки-ошибки и текст ошибки запуска (пустой
+        строкой — процесс запустился). Процесс запоминается, чтобы его можно
+        было остановить.
+        """
+        try:
+            process = subprocess.Popen(
+                args,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                env=build_child_env(),
+            )
+        except OSError as exc:
+            return -1, [], str(exc) or exc.__class__.__name__
+
+        with self._lock:
+            self._process = process
+
+        errors: list[str] = []
+        if process.stderr is not None:
+            for line in process.stderr:
+                text = line.strip()
+                if not text:
+                    continue
+                self._emit(ConversionEvent(ConversionEventKind.LOG, job_id, text=text))
+                if any(marker in text.lower() for marker in error_markers):
+                    errors.append(text)
+                if on_line is not None:
+                    on_line(text)
+        returncode = process.wait()
+        with self._lock:
+            self._process = None
+        return returncode, errors, ""
+
     def _emit_progress(self, job_id: str, seconds: float, duration: float) -> None:
         """Отдать прогресс: процент от известной длительности."""
         percent: float | None = None
@@ -235,9 +371,3 @@ class ConversionRunner:
     def _emit(self, event: ConversionEvent) -> None:
         if self._on_event is not None:
             self._on_event(event)
-
-
-def _is_error_line(text: str) -> bool:
-    """Похоже ли это на строку об ошибке ffmpeg."""
-    lowered = text.lower()
-    return any(marker in lowered for marker in _ERROR_MARKERS)

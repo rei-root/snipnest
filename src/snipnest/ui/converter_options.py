@@ -7,13 +7,17 @@
 файлов, что лежат в списке: лишнее видеть не надо, в этом весь смысл.
 
 Подписи объясняют, что значит число: человек со стороны должен понимать,
-что выбирает.
+что выбирает. Увеличение разрешения объяснено честно: нейросеть дорисовывает
+детали, которых в оригинале не было, — и это написано рядом с переключателем.
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
+    QButtonGroup,
     QCheckBox,
     QComboBox,
     QDoubleSpinBox,
@@ -24,6 +28,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPushButton,
+    QRadioButton,
     QSlider,
     QSpinBox,
     QVBoxLayout,
@@ -44,6 +49,7 @@ from ..convert.targets import (
     TargetFormat,
     target_by_id,
 )
+from ..convert.upscale import ENGINES, PLAIN_ENGINE
 from ..settings import Settings
 from .converter_presets import PRESETS, Preset
 
@@ -63,6 +69,18 @@ METADATA_PLACEHOLDER = "не менять — возьми из исходник
 
 #: Подпись пункта списка пресетов, который ничего не меняет.
 NO_PRESET = "Без пресета"
+
+#: Подпись обычного увеличения: деталей оно не добавляет.
+PLAIN_CAPTION = "Увеличение растягивает файл: новых деталей оно не добавляет."
+
+#: Подпись нейросетевого увеличения: сеть дорисовывает то, чего не было.
+NEURAL_CAPTION = (
+    "Нейросеть дорисовывает мелкие детали: в оригинале их не было. "
+    "Мелкий текст и лица могут измениться. Работает только с фото."
+)
+
+#: Почему нейросетевое увеличение не годится для видео.
+PHOTO_ONLY_REASON = "нейросетевое увеличение — только с фото"
 
 
 class _QualityRow(QWidget):
@@ -109,6 +127,7 @@ class ConverterOptionsWidget(QWidget):
         self._media_fields: dict[str, QLineEdit] = {}
         self._photo_fields: dict[str, QLineEdit] = {}
         self._shown_kinds: set[MediaKind] = set()
+        self._engine_states: dict[str, str] = {}
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -226,9 +245,26 @@ class ConverterOptionsWidget(QWidget):
         row.addWidget(self._scale, 1)
         row.addWidget(self._scale_width)
         layout.addLayout(row)
-        hint = QLabel("Увеличение растягивает файл: новых деталей оно не добавляет.", box)
-        hint.setWordWrap(True)
-        layout.addWidget(hint)
+
+        self._engine_group = QButtonGroup(self)
+        self._engine_group.setExclusive(True)
+        self._engine_buttons: list[QRadioButton] = []
+        for engine_id, title in (
+            (PLAIN_ENGINE, "Обычное увеличение — интерполяция, деталей не добавляет"),
+            ("span", ENGINES["span"].title),
+            ("waifu2x", ENGINES["waifu2x"].title),
+        ):
+            button = QRadioButton(title, box)
+            button.setProperty("engine", engine_id)
+            self._engine_group.addButton(button)
+            self._engine_buttons.append(button)
+            layout.addWidget(button)
+        self._engine_buttons[0].setChecked(True)
+
+        self._hint = QLabel(PLAIN_CAPTION, box)
+        self._hint.setWordWrap(True)
+        layout.addWidget(self._hint)
+        self._engine_group.buttonToggled.connect(self._on_engine_changed)
         return box
 
     def _build_media_metadata(self) -> QGroupBox:
@@ -264,6 +300,61 @@ class ConverterOptionsWidget(QWidget):
         )
         form.addRow(self._photo_take_button)
         return box
+
+    # -- движок увеличения ----------------------------------------------------
+
+    def engine_id(self) -> str:
+        """Выбранный движок: обычное увеличение, SPAN или waifu2x."""
+        button = self._engine_group.checkedButton()
+        if button is None:
+            return PLAIN_ENGINE
+        return str(button.property("engine"))
+
+    def set_engine_id(self, engine_id: str) -> None:
+        """Выбрать движок по идентификатору."""
+        for button in self._engine_buttons:
+            if str(button.property("engine")) == engine_id:
+                button.setChecked(True)
+                return
+        self._engine_buttons[0].setChecked(True)
+
+    def set_engine_states(self, states: Mapping[str, str]) -> None:
+        """Состояния движков: пустая строка — движок готов, иначе причина.
+
+        Недоступный движок выбрать нельзя, и рядом написано, почему.
+        """
+        self._engine_states = {str(key): str(value) for key, value in states.items()}
+        self._refresh_engines()
+
+    def _refresh_engines(self) -> None:
+        """Пересчитать, какие движки можно выбрать."""
+        photo_only = MediaKind.IMAGE not in self._shown_kinds
+        for button in self._engine_buttons:
+            engine_id = str(button.property("engine"))
+            reason = self._engine_states.get(engine_id, "")
+            if engine_id != PLAIN_ENGINE and photo_only:
+                reason = PHOTO_ONLY_REASON
+            button.setEnabled(reason == "")
+            button.setToolTip(reason)
+        chosen = self.engine_id()
+        if chosen != PLAIN_ENGINE and not self._engine_button(chosen).isEnabled():
+            self._engine_buttons[0].setChecked(True)
+
+    def _engine_button(self, engine_id: str) -> QRadioButton:
+        """Кнопка движка по идентификатору."""
+        for button in self._engine_buttons:
+            if str(button.property("engine")) == engine_id:
+                return button
+        return self._engine_buttons[0]
+
+    def _on_engine_changed(self, _button: QRadioButton, checked: bool) -> None:
+        """Подпись под переключателем — о том, что будет с картинкой."""
+        if not checked:
+            return
+        if self.engine_id() == PLAIN_ENGINE:
+            self._hint.setText(PLAIN_CAPTION)
+        else:
+            self._hint.setText(NEURAL_CAPTION)
 
     # -- состояние -----------------------------------------------------------
 
@@ -331,6 +422,7 @@ class ConverterOptionsWidget(QWidget):
         self._scale_section.setVisible(bool(kinds & {MediaKind.IMAGE, MediaKind.VIDEO}))
         self._media_metadata.setVisible(has_audio)
         self._photo_metadata.setVisible(MediaKind.IMAGE in kinds)
+        self._refresh_engines()
 
     def shown_kinds(self) -> set[MediaKind]:
         """Виды файлов, для которых показаны разделы."""
@@ -408,19 +500,24 @@ class ConverterOptionsWidget(QWidget):
             sample_rate=int(self._sample_rate.currentData()),
             volume_db=self._volume.value(),
             normalize_loudness=self._normalize.isChecked(),
-            scale=self._scale_spec(),
+            scale=self._scale_spec(kind),
             metadata=metadata,
         )
 
-    def _scale_spec(self) -> ScaleSpec:
-        """Как меняется разрешение."""
+    def _scale_spec(self, kind: MediaKind = MediaKind.IMAGE) -> ScaleSpec:
+        """Как меняется разрешение.
+
+        Нейросетевое увеличение — только для фото: видео переводится как
+        прежде, и подпись это говорит.
+        """
         mode = str(self._scale.currentData())
+        engine = self.engine_id() if kind is MediaKind.IMAGE else PLAIN_ENGINE
         if mode == "asis":
             return ScaleSpec(mode="asis")
         if mode == "width":
-            return ScaleSpec(mode="width", width=self._scale_width.value())
+            return ScaleSpec(mode="width", width=self._scale_width.value(), engine=engine)
         factor = 2.0 if self._scale.currentIndex() == 1 else 4.0
-        return ScaleSpec(mode="factor", factor=factor)
+        return ScaleSpec(mode="factor", factor=factor, engine=engine)
 
     # -- настройки -----------------------------------------------------------
 
@@ -436,6 +533,7 @@ class ConverterOptionsWidget(QWidget):
             _scale_index(settings.converter_scale_mode, settings.converter_scale_factor),
         )
         self._scale_width.setValue(settings.converter_scale_width)
+        self.set_engine_id(settings.converter_scale_engine)
         self._on_scale_changed()
 
     def save_to_settings(self, settings: Settings) -> None:
@@ -449,6 +547,7 @@ class ConverterOptionsWidget(QWidget):
         settings.converter_scale_mode = str(self._scale.currentData())
         settings.converter_scale_factor = self._scale_spec().factor
         settings.converter_scale_width = self._scale_width.value()
+        settings.converter_scale_engine = self.engine_id()
 
     # -- вспомогательное -----------------------------------------------------
 

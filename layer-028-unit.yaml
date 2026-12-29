@@ -1,0 +1,137 @@
+- id: T-028-команда-движка
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_upscale.py
+  fn: test_команда_движка_указывает_вход_выход_и_масштаб
+- id: T-028-каталог-моделей
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_upscale.py
+  fn: test_каталог_моделей_рядом_с_движком
+- id: T-028-модель-span
+  layer: unit
+  covers:
+  - R3
+  - R4
+  file: tests/unit/test_converter_upscale.py
+  fn: test_у_span_своя_модель_для_каждого_масштаба
+- id: T-028-уровень-шума-waifu2x
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_upscale.py
+  fn: test_у_waifu2x_уровень_шума_а_не_имя_модели
+- id: T-028-потоки-движка
+  layer: unit
+  covers:
+  - R5
+  file: tests/unit/test_converter_upscale.py
+  fn: test_потоки_движка_ограничены
+- id: T-028-масштабы-движка
+  layer: unit
+  covers:
+  - R4
+  - R6
+  file: tests/unit/test_converter_upscale.py
+  fn: test_движок_умеет_только_двойку_и_четвёрку
+- id: T-028-выбор-движка
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_upscale.py
+  fn: test_движок_выбирается_по_идентификатору
+- id: T-028-сообщение-о-компоненте
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_upscale.py
+  fn: test_сообщение_о_не_установленном_движке_про_компонент
+- id: T-028-прогресс-движка
+  layer: unit
+  covers:
+  - R5
+  file: tests/unit/test_converter_upscale.py
+  fn: test_прогресс_движка_читается_из_процентов
+- id: T-028-строка-не-прогресс
+  layer: unit
+  covers:
+  - R5
+  file: tests/unit/test_converter_upscale.py
+  fn: test_строка_без_процентов_не_прогресс
+- id: T-028-движок-в-плане
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_plan.py
+  fn: test_движок_увеличения_по_умолчанию_обычный
+- id: T-028-план-хранит-движок
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_plan.py
+  fn: test_план_хранит_выбранный_движок
+- id: T-028-прозрачность-отдельно
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_images.py
+  fn: test_прозрачность_отделяется_от_цвета
+- id: T-028-альфа-склеивается
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_images.py
+  fn: test_альфа_увеличивается_и_склеивается_обратно
+- id: T-028-переключатель-в-интерфейсе
+  layer: unit
+  covers:
+  - R2
+  - R3
+  file: tests/unit/test_converter_options.py
+  fn: test_в_интерфейсе_есть_переключатель_движка
+- id: T-028-подпись-честная
+  layer: unit
+  covers:
+  - R2
+  - R4
+  file: tests/unit/test_converter_options.py
+  fn: test_подпись_про_нейросеть_честная
+- id: T-028-подпись-обычного-увеличения
+  layer: unit
+  covers:
+  - R4
+  file: tests/unit/test_converter_options.py
+  fn: test_подпись_про_обычное_увеличение_прежняя
+- id: T-028-выбор-помнится
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_options.py
+  fn: test_выбор_движка_помнится_в_настройках
+- id: T-028-недоступный-движок
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_options.py
+  fn: test_недоступный_движок_нельзя_выбрать
+- id: T-028-нейросеть-только-фото
+  layer: unit
+  covers:
+  - R4
+  - R6
+  file: tests/unit/test_converter_options.py
+  fn: test_для_видео_нейросеть_не_доступна
+- id: T-028-движок-в-настройках
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_settings.py
+  fn: test_движок_увеличения_помнится_между_запусками
+- id: T-028-движок-по-умолчанию
+  layer: unit
+  covers:
+  - R3
+  file: tests/unit/test_converter_settings.py
+  fn: test_движок_увеличения_по_умолчанию_обычный

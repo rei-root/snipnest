@@ -5,7 +5,9 @@
 * R1 — в главном окне появляется вкладка конвертера, файлы берутся с диска
   перетаскиванием и выбором папки;
 * R2 — сообщения понятны человеку со стороны;
-* R3 — конвертация работает, результат виден в списке;
+* R3 — конвертация работает, результат виден в списке; есть переключатель
+  движка увеличения, и фото можно увеличить нейросетью;
+* R4 — правила: подпись про нейросеть честная;
 * R5 — окно не зависает: работа идёт в отдельном потоке;
 * R6 — невозможный перевод объясняется, а не делается молча;
 * AC1 — критерии приёмки: файл перетащен в окно, конвертация завершена,
@@ -14,13 +16,16 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
 from PySide6.QtGui import QDropEvent
-from PySide6.QtWidgets import QTabWidget
+from PySide6.QtWidgets import QLabel, QRadioButton, QTabWidget
 
+import snipnest.convert.runner as runner_module
+import snipnest.ui.converter_panel as panel_module
 from snipnest.convert.runner import ConversionEvent, ConversionEventKind
 from snipnest.convert.targets import MediaKind
 from snipnest.settings import FileSecretStore, Settings
@@ -201,6 +206,53 @@ def test_до_добавления_файлов_параметры_скрыты(
     window.converter.add_paths([photo])
 
     assert window.converter.parameters_shown()
+
+
+def test_в_окне_есть_переключатель_движка_и_честная_подпись(window: MainWindow) -> None:
+    """R2, R4: человек со стороны видит переключатель и честную подпись."""
+    options = window.converter.options
+    buttons = [b for b in options.findChildren(QRadioButton) if b.text()]
+
+    assert len(buttons) == 3
+    assert any("SPAN" in button.text() for button in buttons)
+
+    # Подпись под переключателем говорит о том, что выбрано.
+    options.set_engine_id("span")
+    texts = [child.text() for child in options.findChildren(QLabel)]
+    assert any("дорисовывает" in text for text in texts)
+
+
+def test_фото_увеличивается_движком(
+    qtbot,
+    tmp_path: Path,
+    fake_upscale_engine: Callable[[str], Path],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """R3, AC1: фото увеличено нейросетью — результат больше оригинала."""
+    path = fake_upscale_engine()
+    monkeypatch.setattr(runner_module, "find_engine_binary", lambda engine: str(path))
+    monkeypatch.setattr(panel_module, "find_engine_binary", lambda engine: str(path))
+    monkeypatch.setattr(runner_module, "vulkan_available", lambda: True)
+    settings = Settings(
+        config_path=tmp_path / "settings.json",
+        secret_store=FileSecretStore(tmp_path / "secret"),
+    )
+    settings.converter_scale_mode = "factor"
+    settings.converter_scale_factor = 2.0
+    win = MainWindow(settings)
+    qtbot.addWidget(win)
+
+    photo = _photo(tmp_path / "photo.png")
+    win.converter.add_paths([photo])
+    win.converter.options.set_engine_id("span")
+    win.converter.start()
+
+    qtbot.waitUntil(lambda: bool(win.converter.result_paths()), timeout=30000)
+    result = win.converter.result_paths()[0]
+    from PySide6.QtGui import QImage
+
+    assert QImage(str(result)).width() == 128
+    assert photo.exists()
 
 
 def test_в_строке_виден_процент_и_полоса_ползёт(window: MainWindow, tmp_path: Path) -> None:

@@ -163,6 +163,7 @@ class Settings:
         self.converter_scale_mode: str = "asis"
         self.converter_scale_factor: float = 2.0
         self.converter_scale_width: int = 1920
+        self.converter_scale_engine: str = "plain"
         self.converter_output_dir: str = ""
         self.converter_parallel: int = DEFAULT_CONVERTER_PARALLEL
         self.window_width: int = DEFAULT_WINDOW_WIDTH
@@ -278,6 +279,7 @@ class Settings:
             "converter_audio_target",
             "converter_video_target",
             "converter_scale_mode",
+            "converter_scale_engine",
             "converter_output_dir",
         ):
             value = data.get(name)
@@ -338,6 +340,7 @@ class Settings:
             "converter_scale_mode": self.converter_scale_mode,
             "converter_scale_factor": self.converter_scale_factor,
             "converter_scale_width": self.converter_scale_width,
+            "converter_scale_engine": self.converter_scale_engine,
             "converter_output_dir": self.converter_output_dir,
             "converter_parallel": self.converter_parallel,
             "window_width": self.window_width,

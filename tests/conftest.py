@@ -3,15 +3,51 @@
 Установщик проверяется как чёрный ящик, поэтому системные команды в тестах —
 подставные: они пишут свои аргументы в лог и выполняют то, что им велено.
 Так тест видит ровно то, что установщик отдал системе.
+
+То же и с движком нейросетевого увеличения: настоящий движок требует
+видеокарты, а поддельный ведёт себя как он — увеличивает картинку, печатает
+проценты, а при ошибке выходит с кодом 0, как настоящий.
 """
 
 from __future__ import annotations
 
 import os
+import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
+
+#: Поддельный движок: увеличивает картинку и печатает проценты, как SPAN.
+FAKE_UPSCALE_ENGINE = """#!{python}
+import sys
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QGuiApplication, QImage
+
+args = dict(zip(sys.argv[1::2], sys.argv[2::2]))
+app = QGuiApplication([])
+image = QImage(args["-i"])
+scale = int(args["-s"])
+if "{behaviour}" == "fail":
+    # Настоящий движок при неудаче печатает об ошибке и выходит с кодом 0.
+    print("fopen " + args["-m"] + "/model.param failed", file=sys.stderr)
+    image.save(args["-o"])
+    sys.exit(0)
+if "{behaviour}" == "hang":
+    import time
+
+    time.sleep(120)
+image = image.scaled(
+    image.width() * scale,
+    image.height() * scale,
+    Qt.AspectRatioMode.IgnoreAspectRatio,
+    Qt.TransformationMode.SmoothTransformation,
+)
+image.save(args["-o"])
+print("50.00%", file=sys.stderr)
+"""
 
 
 def _write_script(path: Path, body: str) -> None:
@@ -66,3 +102,24 @@ def fake_commands(tmp_path: Path) -> FakeCommands:
     bin_dir = tmp_path / "fake-bin"
     bin_dir.mkdir()
     return FakeCommands(bin_dir=bin_dir, log=tmp_path / "commands.log")
+
+
+@pytest.fixture
+def fake_upscale_engine(tmp_path: Path) -> Callable[[str], Path]:
+    """Поддельный движок увеличения: поведение выбирается при создании.
+
+    ``work`` — увеличивает картинку и печатает проценты; ``fail`` — пишет
+    об ошибке и выходит с кодом 0, как настоящий; ``hang`` — считает долго,
+    чтобы отмену было видно.
+    """
+
+    def make(behaviour: str = "work") -> Path:
+        path = tmp_path / f"fake-engine-{behaviour}"
+        path.write_text(
+            FAKE_UPSCALE_ENGINE.format(python=sys.executable, behaviour=behaviour),
+            encoding="utf-8",
+        )
+        path.chmod(0o755)
+        return path
+
+    return make
